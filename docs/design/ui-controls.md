@@ -150,10 +150,10 @@ under "Keyboard focus indicators" in `styles.ts` give one to every control, and
 A screen reader reads what has the focus. What changes elsewhere is announced to it once, in a
 few words: "Page 5 of 12", "Zoom 125%", "Undone", "Deleted", "Comment saved".
 
-- **Nothing on screen is read out as it changes** but a dialog's error and a refusal: the page
-  field, the zoom and a count change too often. What is announced goes into a hidden element
-  (`createLiveRegion`): the announcer's (`announcer.ts`), the loading screen's or the slide
-  show's.
+- **Nothing on screen is read out as it changes** but a refusal: the page field, the zoom and
+  a count change too often. What is announced goes into a hidden element
+  (`createLiveRegion`): the announcer's (`announcer.ts`), the loading screen's, the slide
+  show's or that of a dialog's error.
 - **Of several announcements in a row, the first and the last are read**, as while a key is
   held.
 - **The announcer follows the view on its own.** A page, a sheet or a zoom is announced once
@@ -220,6 +220,29 @@ code of its own but Enter in a field, for OK.
   The Link and Equation dialogs always go to the document.
 - **One can show over another**, as a wait does over a dialog. The one on top has the
   keyboard, and gives it back to the one under it.
+
+### What is wrong with a form
+
+OK refuses what makes no sense: it never puts an old value back without a word. The dialog
+stays open and says what it takes, as "Enter a number from 0 to 22", on a line made by
+`createFormError` (`FormError.ts`).
+
+- **The field at fault is marked as invalid**, tied to the message, and has the focus. Its text
+  is selected, but for one of several lines. Two fields that only together make no sense are
+  both marked, as a left and a right margin wider than the page.
+- **Changing one takes the message away**, and the marks with it. Leaving one doesn't check it,
+  and only the Equation dialog says what is wrong before OK, once the typing rests.
+- **A screen reader hears the message once**: with the field as that gets the focus, or
+  announced where it has it already, as after Enter in it.
+- **An error moves nothing** where it has the room: a line is kept free for it, or it stands
+  beside OK. On a narrow phone a long one makes the dialog higher.
+- **What a number's field takes is one `NumberRange`** (`number-range.ts` in the editor), which
+  the field is read and stepped in, and which words the message. `refuseNumbers` checks all of
+  a dialog's.
+- **Only dialogs do so**, and the popover of a binding. A field on the toolbar, in a menu or in
+  a side panel goes back to the value it had, or to the nearest it takes, as in Office.
+- **A refusal of the engine's**, of a formula or a sheet's name, shows by its field, which is
+  marked and tied to it in the same way (`setInvalid`).
 
 ## Side panels and F6
 

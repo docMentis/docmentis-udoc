@@ -34,7 +34,7 @@ export {
 export type { Feature } from "@docmentis/udoc-wasm";
 export { startLocalCollaborationService } from "./worker/LocalCollaborationService.js";
 export { createMenuController, menuStep, on, optionStep, subscribeSelector } from "./framework/index.js";
-export { setupRovingTabindex } from "./app/a11y.js";
+export { setDisabled, setupRovingTabindex } from "./app/a11y.js";
 export { createModalLayer } from "./app/modal-layer.js";
 export { uniqueId } from "./app/unique-id.js";
 export type { MenuController, MenuControllerOptions, Store } from "./framework/index.js";
@@ -54,6 +54,8 @@ export {
 export type { DropdownButton, SegmentButton, SplitButton } from "./app/components/controls.js";
 export { createSelect } from "./app/components/Select.js";
 export type { Select, SelectOption } from "./app/components/Select.js";
+export { createFormError } from "./app/components/FormError.js";
+export type { FormError } from "./app/components/FormError.js";
 export { createStepper, withStepper } from "./app/components/Stepper.js";
 export type { Steps } from "./app/stepping.js";
 export { applyPaintBar, displayToActivePaint, paintSwatch } from "./app/components/Ribbon.js";

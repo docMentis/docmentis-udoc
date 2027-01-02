@@ -10,10 +10,12 @@
 // caller turns into the edit of what changed.
 
 import type { SectionStart } from "@docmentis/udoc-wasm";
-import { createModalLayer, ICON_CLEAR, on, wireRadioGroup } from "@docmentis/udoc-ui/internal";
+import { createFormError, createModalLayer, ICON_CLEAR, on, wireRadioGroup } from "@docmentis/udoc-ui/internal";
 import type { I18n, MessageKey } from "../i18n/index.js";
 import type { PageSetupValues } from "../page-setup-edits.js";
-import { dialogSelect, fieldRow, numberField, numberInput, selectField } from "./dialog-fields.js";
+import { readNumber } from "../number-range.js";
+import type { NumberRange } from "../number-range.js";
+import { dialogSelect, fieldRow, numberField, numberInput, refuseNumbers, selectField } from "./dialog-fields.js";
 import type { Choices } from "./dialog-fields.js";
 import {
     MATCH_TOLERANCE,
@@ -21,6 +23,7 @@ import {
     PRESET_CHOICES,
     PRESETS,
     PT_PER_UNIT,
+    sizeRange,
     UNIT_DECIMALS,
     UNIT_LABELS,
     UNIT_STEPS,
@@ -43,15 +46,11 @@ const STARTS: Choices<SectionStart> = [
 /** The measures the dialog's fields hold. */
 type Measure = "top" | "bottom" | "left" | "right" | "width" | "height" | "header" | "footer";
 
-/** A measure in `text`, in `unit`, as points: `NaN` for one that isn't a
- *  measure from `min` to the largest a field takes, or above `min` where
- *  `min` is excluded. */
-function parseMeasure(text: string, unit: Unit, min: number, excluded: boolean): number {
-    const trimmed = text.trim().replace(",", ".");
-    if (trimmed === "") return Number.NaN;
-    const pt = Number(trimmed) * PT_PER_UNIT[unit];
-    const above = excluded ? pt > min : pt >= min;
-    return Number.isFinite(pt) && above && pt <= MAX_POINTS ? pt : Number.NaN;
+/** What the field of `measure` takes, in `unit`: a paper has some size, a margin may be
+ *  none. */
+function rangeOf(measure: Measure, unit: Unit): NumberRange {
+    const aboveMin = measure === "width" || measure === "height";
+    return { ...sizeRange(MAX_POINTS, unit), aboveMin };
 }
 
 /** `pt` as a field in `unit` shows it. */
@@ -109,10 +108,11 @@ export function createPageSetupModal(i18n: I18n) {
     const body = document.createElement("div");
     body.className = "udoc-page-modal__body";
     const unitSelect = dialogSelect(i18n, "pageSettings.units", UNITS, (picked) => {
-        // What the fields hold is read in the unit it was typed in first.
-        for (const measure of measures) readField(measure);
+        // What the fields hold is read in the unit it was typed in first. One that
+        // says no measure stays as it is typed.
+        const read = measures.filter(readField);
         unit = picked;
-        render();
+        render(read);
     });
     const inputs: Record<Measure, HTMLInputElement> = {
         top: numberInput("decimal"),
@@ -132,12 +132,7 @@ export function createPageSetupModal(i18n: I18n) {
         return label;
     };
     const field = (key: MessageKey, measure: Measure) =>
-        numberField(i18n.t(key), inputs[measure], () => ({
-            step: UNIT_STEPS[unit],
-            // A paper has some size; a margin may be none.
-            min: measure === "width" || measure === "height" ? UNIT_STEPS[unit] : 0,
-            max: MAX_POINTS / PT_PER_UNIT[unit],
-        }));
+        numberField(i18n.t(key), inputs[measure], () => ({ step: UNIT_STEPS[unit], ...rangeOf(measure, unit) }));
 
     const portraitBtn = document.createElement("button");
     portraitBtn.type = "button";
@@ -172,6 +167,7 @@ export function createPageSetupModal(i18n: I18n) {
             points.height = landscape ? preset.width : preset.height;
             inputs.width.value = formatMeasure(points.width, unit);
             inputs.height.value = formatMeasure(points.height, unit);
+            error.clear();
         }
         renderPaper();
     });
@@ -214,7 +210,8 @@ export function createPageSetupModal(i18n: I18n) {
     okBtn.type = "button";
     okBtn.className = "udoc-page-modal__apply";
     okBtn.textContent = i18n.t("common.ok");
-    footer.append(okBtn);
+    const error = createFormError("udoc-page-modal__footer-error");
+    footer.append(error.el, okBtn);
 
     dialog.append(header, body, footer);
     el.append(backdrop, dialog);
@@ -256,29 +253,24 @@ export function createPageSetupModal(i18n: I18n) {
         refreshOrient();
     }
 
-    /** Show every measure in the unit. */
-    function render(): void {
-        for (const measure of measures) {
-            inputs[measure].value = formatMeasure(points[measure], unit);
-            inputs[measure].removeAttribute("aria-invalid");
-        }
+    /** Show the measures `shown` in the unit. */
+    function render(shown: readonly Measure[]): void {
+        for (const measure of shown) inputs[measure].value = formatMeasure(points[measure], unit);
+        error.clear();
         unitSelect.value = unit;
         for (const label of unitLabels) label.textContent = i18n.t(UNIT_LABELS[unit]);
         renderPaper();
     }
 
-    /** Read `measure`'s field into its points where it changed: `false`, the
-     *  field marked invalid, where it holds what isn't a measure in range — a
-     *  paper's size above nothing, a margin from nothing. */
+    /** Read `measure`'s field into its points where it changed: `false` where it
+     *  holds what isn't a measure in range. */
     function readField(measure: Measure): boolean {
         const input = inputs[measure];
         if (input.value === formatMeasure(points[measure], unit)) return true;
-        const paper = measure === "width" || measure === "height";
-        const pt = parseMeasure(input.value, unit, 0, paper);
-        const bad = Number.isNaN(pt);
-        input.setAttribute("aria-invalid", String(bad));
-        if (!bad) points[measure] = pt;
-        return !bad;
+        const length = readNumber(input.value, rangeOf(measure, unit))!;
+        if (Number.isNaN(length)) return false;
+        points[measure] = length * PT_PER_UNIT[unit];
+        return true;
     }
 
     for (const measure of measures) {
@@ -300,34 +292,26 @@ export function createPageSetupModal(i18n: I18n) {
             [points.width, points.height] = [points.height, points.width];
             inputs.width.value = formatMeasure(points.width, unit);
             inputs.height.value = formatMeasure(points.height, unit);
+            error.clear();
         }
         renderPaper();
     }
     on(portraitBtn, "click", () => setOrientation(false));
     on(landscapeBtn, "click", () => setOrientation(true));
 
-    /** Mark `input` invalid and put the caret in it. */
-    function reject(input: HTMLInputElement): void {
-        input.setAttribute("aria-invalid", "true");
-        input.focus();
-        input.select();
-    }
-
-    /** The form's values, or `null` while a field holds what isn't a measure in
-     *  range, or margins that leave the paper no room between them — that field
-     *  marked invalid, the dialog left open. */
+    /** The form's values, or `null`, the form refused, while a field holds what
+     *  isn't a measure in range, or the margins leave the paper no room between
+     *  them. */
     function read(): PageSetupValues | null {
-        const bad = measures.find((measure) => !readField(measure));
-        if (bad) {
-            reject(inputs[bad]);
+        const wrong = measures.filter((measure) => !readField(measure));
+        const ranges = wrong.map((measure) => [inputs[measure], rangeOf(measure, unit)] as const);
+        if (refuseNumbers(i18n, error, ranges)) return null;
+        if (points.top + points.bottom >= points.height) {
+            error.refuse(i18n.t("pageSetup.marginsTooTall"), inputs.top, inputs.bottom);
             return null;
         }
         if (points.left + points.right >= points.width) {
-            reject(inputs.right);
-            return null;
-        }
-        if (points.top + points.bottom >= points.height) {
-            reject(inputs.bottom);
+            error.refuse(i18n.t("pageSetup.marginsTooWide"), inputs.left, inputs.right);
             return null;
         }
         return {
@@ -371,7 +355,7 @@ export function createPageSetupModal(i18n: I18n) {
         startSelect.value = seed.start;
         firstPageInput.checked = seed.titlePage;
         oddEvenInput.checked = seed.evenAndOddHeaders;
-        render();
+        render(measures);
         layer.show(inputs.top);
         inputs.top.select();
     }

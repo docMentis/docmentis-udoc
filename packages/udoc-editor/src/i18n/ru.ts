@@ -48,6 +48,11 @@ export const ru: EditMessages = {
     "pageSettings.layout": "Макет",
     "pageSettings.applySize": "Применить размер",
 
+    // A number out of range
+    "number.fromTo": "Введите число от {min} до {max}.",
+    "number.wholeFromTo": "Введите целое число от {min} до {max}.",
+    "number.aboveUpTo": "Введите число больше {min} и не больше {max}.",
+
     // Page sizes
     "pageSize.legal": "Legal",
     "pageSize.a5": "A5",
@@ -543,6 +548,8 @@ export const ru: EditMessages = {
     "pageSetup.differentOddEven": "Различать колонтитулы четных и нечетных страниц",
     "pageSetup.headerFromEdge": "Верхний колонтитул от края",
     "pageSetup.footerFromEdge": "Нижний колонтитул от края",
+    "pageSetup.marginsTooWide": "Левое и правое поля не оставляют места для текста.",
+    "pageSetup.marginsTooTall": "Верхнее и нижнее поля не оставляют места для текста.",
 
     "noteOptions.title": "Сноски и концевые сноски",
     "noteOptions.footnotes": "Сноски",

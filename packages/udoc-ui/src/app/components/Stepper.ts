@@ -45,7 +45,6 @@ export function createStepper(input: HTMLInputElement, steps: () => Steps, onSte
         const next = String(stepped(value, direction, steps()));
         if (next === input.value) return false;
         input.value = next;
-        input.removeAttribute("aria-invalid");
         changing = true;
         input.dispatchEvent(new Event("input", { bubbles: true }));
         onStep?.();

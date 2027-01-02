@@ -10,7 +10,9 @@ import { sheetTabColors } from "../color.js";
 import { madeByKey } from "../menu-key.js";
 import { ICON_CHEVRON_LEFT, ICON_CHEVRON_RIGHT, ICON_MENU, ICON_SHEET_ADD } from "../icons.js";
 import { alignMenuToBounds, createButton, createMenuItem } from "./controls.js";
+import { setInvalid } from "./FormError.js";
 import type { I18n } from "../i18n/index.js";
+import { uniqueId } from "../unique-id.js";
 
 /** What the sheet tabs ask of the shell — a workbook's sheet edits, outside
  *  view mode. */
@@ -137,6 +139,7 @@ export function createSheetTabs(i18n: I18n, hooks: SheetTabsHooks) {
     // The engine's own message, not translated.
     refusal.lang = "en";
     refusal.setAttribute("role", "alert");
+    refusal.id = uniqueId("sheet-name-refusal");
     refusal.hidden = true;
 
     let unsubRender: (() => void) | null = null;
@@ -258,6 +261,7 @@ export function createSheetTabs(i18n: I18n, hooks: SheetTabsHooks) {
                 // Refused: say why above the field, and go on editing.
                 refusal.textContent = refused;
                 refusal.hidden = false;
+                setInvalid(input, refusal);
                 const room = container.getBoundingClientRect();
                 refusal.style.left = `${input.getBoundingClientRect().left - room.left}px`;
                 input.select();
@@ -276,6 +280,7 @@ export function createSheetTabs(i18n: I18n, hooks: SheetTabsHooks) {
             });
             input.addEventListener("input", () => {
                 refusal.hidden = true;
+                setInvalid(input, null);
                 input.size = Math.max(4, input.value.length + 1);
             });
             // Leaving it renames the sheet, or drops a name refused.

@@ -304,8 +304,7 @@ Name Box and contents. It is an `outline` border with no fill, so it looks the
 same on every plane and takes the control states unchanged. Its own states are
 the border darkening to `on-surface-variant` under the pointer, and turning
 `error` while its value is invalid. On focus, one that is typed in, or a select,
-has its `primary` ring over the border, in `error` while the value is invalid. The
-fields of the editor's dialogs show that on the ring alone. Where
+has its `primary` ring over the border, in `error` while the value is invalid. Where
 buttons share the border, the ring is on the box that has it. An `outline`
 border marks a field and never groups buttons; with the selected tint inside it, it
 marks a selected control.

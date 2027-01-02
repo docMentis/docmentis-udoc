@@ -9,9 +9,11 @@
 // page edit; it owns no document state of its own. Its paper sizes and units are
 // a word document's Page Setup's too.
 
-import { createModalLayer, ICON_CLEAR, on, wireRadioGroup } from "@docmentis/udoc-ui/internal";
+import { createFormError, createModalLayer, ICON_CLEAR, on, wireRadioGroup } from "@docmentis/udoc-ui/internal";
 import type { I18n, MessageKey } from "../i18n/index.js";
-import { dialogSelect, numberField, numberInput, selectField } from "./dialog-fields.js";
+import { readNumber } from "../number-range.js";
+import type { NumberRange } from "../number-range.js";
+import { dialogSelect, numberField, numberInput, refuseNumbers, selectField } from "./dialog-fields.js";
 import type { Choices } from "./dialog-fields.js";
 
 /** The unit the width/height fields are shown and entered in. */
@@ -68,6 +70,9 @@ export const PRESET_CHOICES: Choices<string> = [
     ["Custom", "pageSize.custom"],
 ];
 
+/** The longest a page's side is made, in points: 200 inches, as in Acrobat. */
+const MAX_SIDE = 14400;
+
 /** Two sizes count as the same preset within half a point either way. */
 export const MATCH_TOLERANCE = 0.5;
 
@@ -87,10 +92,9 @@ function fmtLen(pt: number, unit: Unit): string {
     return (pt / PT_PER_UNIT[unit]).toFixed(UNIT_DECIMALS[unit]);
 }
 
-function parseLen(text: string, unit: Unit): number | null {
-    const n = parseFloat(text);
-    if (!isFinite(n) || n <= 0) return null;
-    return n * PT_PER_UNIT[unit];
+/** The sizes up to `maxPt` points, in `unit`. */
+export function sizeRange(maxPt: number, unit: Unit): NumberRange {
+    return { min: 0, max: Number(fmtLen(maxPt, unit)), aboveMin: true };
 }
 
 /** The preset matching `width` × `height` (either orientation), or null. */
@@ -146,12 +150,11 @@ export function createPageSettingsModal(i18n: I18n) {
     // --- size section ---
     const presetSelect = dialogSelect(i18n, "pageSettings.pageSize", PRESET_CHOICES, (name) => {
         const preset = PRESETS.find((p) => p.name === name);
-        if (preset) {
-            // Keep the page's current orientation when swapping in a preset.
-            const landscape = isLandscape();
-            widthPt = landscape ? preset.height : preset.width;
-            heightPt = landscape ? preset.width : preset.height;
-        }
+        if (!preset) return renderSize();
+        // Keep the page's current orientation when swapping in a preset.
+        const landscape = isLandscape();
+        widthPt = landscape ? preset.height : preset.width;
+        heightPt = landscape ? preset.width : preset.height;
         render();
     });
 
@@ -159,17 +162,22 @@ export function createPageSettingsModal(i18n: I18n) {
     dims.className = "udoc-page-modal__dims";
     const widthInput = numberInput("decimal");
     const heightInput = numberInput("decimal");
-    const steps = () => ({ step: UNIT_STEPS[unit], min: UNIT_STEPS[unit] });
+    /** What a side takes, and steps by. */
+    const sides = () => ({ step: UNIT_STEPS[unit], ...sizeRange(MAX_SIDE, unit) });
 
     const unitSelect = dialogSelect(i18n, "pageSettings.units", UNITS, (picked) => {
+        // One that says no size stays as it is typed.
+        const sized = [widthInput, heightInput].filter(readField);
         unit = picked;
-        render();
+        if (sized.includes(widthInput)) widthInput.value = fmtLen(widthPt, unit);
+        if (sized.includes(heightInput)) heightInput.value = fmtLen(heightPt, unit);
+        error.clear();
     });
     const unitField = selectField(unitSelect);
     unitField.classList.add("udoc-page-modal__unit");
     dims.append(
-        numberField(i18n.t("pageSettings.width"), widthInput, steps),
-        numberField(i18n.t("pageSettings.height"), heightInput, steps),
+        numberField(i18n.t("pageSettings.width"), widthInput, sides),
+        numberField(i18n.t("pageSettings.height"), heightInput, sides),
         unitField,
     );
     // Which of the page's sizes they are, said in full.
@@ -205,7 +213,8 @@ export function createPageSettingsModal(i18n: I18n) {
     applyBtn.type = "button";
     applyBtn.className = "udoc-page-modal__apply";
     applyBtn.textContent = i18n.t("pageSettings.applySize");
-    footer.appendChild(applyBtn);
+    const error = createFormError("udoc-page-modal__footer-error");
+    footer.append(error.el, applyBtn);
 
     body.append(selectField(presetSelect), dims, layout);
     dialog.append(header, body, footer);
@@ -231,6 +240,12 @@ export function createPageSettingsModal(i18n: I18n) {
         widthInput.value = fmtLen(widthPt, unit);
         heightInput.value = fmtLen(heightPt, unit);
         unitSelect.value = unit;
+        error.clear();
+        renderSize();
+    }
+
+    /** Reflect the current points into the preset and orientation. */
+    function renderSize(): void {
         const preset = matchPreset(widthPt, heightPt);
         presetSelect.value = preset ? preset.name : "Custom";
         const landscape = isLandscape();
@@ -241,19 +256,26 @@ export function createPageSettingsModal(i18n: I18n) {
         refreshOrient();
     }
 
-    /** Commit an edited field, falling back to the prior value if unparseable. */
-    function commitInput(input: HTMLInputElement, set: (pt: number) => void): void {
-        const pt = parseLen(input.value, unit);
-        if (pt !== null) set(pt);
-        render();
+    /** Read the field `input` into its side where it changed: false where it says no size,
+     *  which stays as it is typed, for Apply to refuse. */
+    function readField(input: HTMLInputElement): boolean {
+        const wide = input === widthInput;
+        if (input.value === fmtLen(wide ? widthPt : heightPt, unit)) return true;
+        const length = readNumber(input.value, sides())!;
+        if (Number.isNaN(length)) return false;
+        const pt = length * PT_PER_UNIT[unit];
+        if (wide) widthPt = pt;
+        else heightPt = pt;
+        input.value = fmtLen(pt, unit);
+        renderSize();
+        return true;
     }
-
-    on(widthInput, "change", () => commitInput(widthInput, (pt) => (widthPt = pt)));
-    on(heightInput, "change", () => commitInput(heightInput, (pt) => (heightPt = pt)));
+    for (const input of [widthInput, heightInput]) on(input, "change", () => readField(input));
 
     /** Force orientation by swapping the dimensions if needed. */
     function setOrientation(landscape: boolean): void {
-        if (isLandscape() !== landscape) [widthPt, heightPt] = [heightPt, widthPt];
+        if (isLandscape() === landscape) return;
+        [widthPt, heightPt] = [heightPt, widthPt];
         render();
     }
     on(portraitBtn, "click", () => setOrientation(false));
@@ -262,6 +284,9 @@ export function createPageSettingsModal(i18n: I18n) {
     /** Resize the page, unless nothing changed: its size as opened was measured
      *  off the screen, which writing back would nudge. */
     function apply(): void {
+        const wrong = [widthInput, heightInput].filter((input) => !readField(input));
+        const ranges = wrong.map((input) => [input, sides()] as const);
+        if (refuseNumbers(i18n, error, ranges)) return;
         if (ctx && (widthPt !== ctx.width || heightPt !== ctx.height)) ctx.onResize(widthPt, heightPt);
         close();
     }
@@ -270,7 +295,6 @@ export function createPageSettingsModal(i18n: I18n) {
         on(input, "keydown", (e) => {
             if ((e as KeyboardEvent).key === "Enter") {
                 e.preventDefault();
-                input.dispatchEvent(new Event("change"));
                 apply();
             }
         });

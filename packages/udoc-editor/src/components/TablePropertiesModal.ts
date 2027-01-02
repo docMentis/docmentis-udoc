@@ -9,37 +9,34 @@
 // values of opens blank — and OK hands back the values, which the caller turns
 // into the edits of what changed.
 
-import { createModalLayer, ICON_CLEAR, on } from "@docmentis/udoc-ui/internal";
+import { createFormError, createModalLayer, ICON_CLEAR, on } from "@docmentis/udoc-ui/internal";
 import type { I18n } from "../i18n/index.js";
 import type { MessageKey } from "../i18n/index.js";
 import { MARGIN_SIDES } from "../table-edits.js";
 import type { MarginSide, TablePropertiesSeed, TablePropertiesValues } from "../table-edits.js";
-import { numberField, numberInput } from "./dialog-fields.js";
+import { numberField, numberInput, refuseNumbers } from "./dialog-fields.js";
+import { readNumber } from "../number-range.js";
+import type { NumberRange } from "../number-range.js";
 
 /** The largest measure a field takes, in points — 22 inches, past the widest
  *  page an Office document lays out. */
 const MAX_POINTS = 1584;
 
-/** A measure in points in `text`: `null` for a blank field (no change), `NaN`
- *  for one that isn't a measure in range. A height or a width must be more
- *  than nothing; a margin may be none. */
-function parsePoints(text: string, min: "positive" | "zero"): number | null {
-    const trimmed = text.trim();
-    if (trimmed === "") return null;
-    const n = Number(trimmed.replace(",", "."));
-    const inRange = Number.isFinite(n) && n <= MAX_POINTS && (min === "zero" ? n >= 0 : n > 0);
-    return inRange ? n : Number.NaN;
-}
+/** A row's height or a column's width, in points, blank for no change. */
+const SIZE: NumberRange = { min: 0, max: MAX_POINTS, aboveMin: true, blank: true };
+
+/** A cell's margin, in points, which may be none, or blank for no change. */
+const MARGIN: NumberRange = { min: 0, max: MAX_POINTS, blank: true };
 
 /** A measure as a field shows it: up to two decimals, no trailing zeros. */
 function formatPoints(value: number | null): string {
     return value === null ? "" : String(Math.round(value * 100) / 100);
 }
 
-/** A field called `labelText` of points, `min` at least. */
-function pointsField(labelText: string, min: number): { field: HTMLLabelElement; input: HTMLInputElement } {
+/** A field called `labelText` of the points in `range`. */
+function pointsField(labelText: string, range: NumberRange): { field: HTMLLabelElement; input: HTMLInputElement } {
     const input = numberInput("decimal");
-    return { field: numberField(labelText, input, () => ({ step: 1, min, max: MAX_POINTS })), input };
+    return { field: numberField(labelText, input, () => ({ step: 1, ...range })), input };
 }
 
 /** A titled row of fields, the unit after them. */
@@ -100,10 +97,10 @@ export function createTablePropertiesModal(i18n: I18n) {
     // --- body ---
     const body = document.createElement("div");
     body.className = "udoc-page-modal__body";
-    const height = pointsField(i18n.t("table.rowHeight"), 1);
-    const width = pointsField(i18n.t("table.columnWidth"), 1);
+    const height = pointsField(i18n.t("table.rowHeight"), SIZE);
+    const width = pointsField(i18n.t("table.columnWidth"), SIZE);
     const margins = Object.fromEntries(
-        MARGIN_SIDES.map((side) => [side, pointsField(i18n.t(SIDE_LABELS[side]), 0)]),
+        MARGIN_SIDES.map((side) => [side, pointsField(i18n.t(SIDE_LABELS[side]), MARGIN)]),
     ) as Record<MarginSide, ReturnType<typeof pointsField>>;
 
     const repeat = document.createElement("label");
@@ -131,7 +128,8 @@ export function createTablePropertiesModal(i18n: I18n) {
     okBtn.type = "button";
     okBtn.className = "udoc-page-modal__apply";
     okBtn.textContent = i18n.t("common.ok");
-    footer.append(okBtn);
+    const error = createFormError("udoc-page-modal__footer-error");
+    footer.append(error.el, okBtn);
 
     dialog.append(header, body, footer);
     el.append(backdrop, dialog);
@@ -148,48 +146,33 @@ export function createTablePropertiesModal(i18n: I18n) {
         repeatInput.indeterminate = false;
     });
 
-    /** The form's values, or `null` while a field holds what isn't a measure —
-     *  that field marked invalid, the dialog left open. */
-    function read(): TablePropertiesValues | null {
-        const fields: Array<[HTMLInputElement, number | null]> = [];
-        const measure = (input: HTMLInputElement, min: "positive" | "zero"): number | null => {
-            const value = parsePoints(input.value, min);
-            fields.push([input, value]);
-            return value;
-        };
-        const values: TablePropertiesValues = {
-            rowHeight: measure(height.input, "positive"),
-            columnWidth: measure(width.input, "positive"),
-            margins: {
-                top: measure(margins.top.input, "zero"),
-                bottom: measure(margins.bottom.input, "zero"),
-                left: measure(margins.left.input, "zero"),
-                right: measure(margins.right.input, "zero"),
-            },
+    const sizes = [height.input, width.input];
+    const marginInputs = MARGIN_SIDES.map((side) => margins[side].input);
+
+    /** The form's values, once its numbers are in range. */
+    function read(): TablePropertiesValues {
+        const margin = (side: MarginSide) => readNumber(margins[side].input.value, MARGIN);
+        return {
+            rowHeight: readNumber(height.input.value, SIZE),
+            columnWidth: readNumber(width.input.value, SIZE),
+            margins: { top: margin("top"), bottom: margin("bottom"), left: margin("left"), right: margin("right") },
             header: headerMixed ? null : repeatInput.checked,
         };
-        let valid = true;
-        for (const [input, value] of fields) {
-            const bad = value !== null && Number.isNaN(value);
-            input.setAttribute("aria-invalid", String(bad));
-            if (bad && valid) {
-                valid = false;
-                input.focus();
-                input.select();
-            }
-        }
-        return valid ? values : null;
     }
 
     function apply(): void {
+        const numbers = [
+            ...sizes.map((input) => [input, SIZE] as const),
+            ...marginInputs.map((input) => [input, MARGIN] as const),
+        ];
+        if (refuseNumbers(i18n, error, numbers)) return;
         const values = read();
-        if (!values) return;
         const done = onApply;
         close();
         done?.(values);
     }
     on(okBtn, "click", apply);
-    for (const input of [height.input, width.input, ...MARGIN_SIDES.map((side) => margins[side].input)]) {
+    for (const input of [...sizes, ...marginInputs]) {
         on(input, "keydown", (e) => {
             if ((e as KeyboardEvent).key === "Enter") {
                 e.preventDefault();
@@ -207,7 +190,7 @@ export function createTablePropertiesModal(i18n: I18n) {
         height.input.value = formatPoints(values.rowHeight);
         width.input.value = formatPoints(values.columnWidth);
         for (const side of MARGIN_SIDES) margins[side].input.value = formatPoints(values.margins[side]);
-        for (const input of el.querySelectorAll("input")) input.removeAttribute("aria-invalid");
+        error.clear();
         repeat.style.display = seed.showHeader ? "" : "none";
         headerMixed = values.header === null;
         repeatInput.checked = values.header === true;

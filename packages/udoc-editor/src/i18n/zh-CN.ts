@@ -48,6 +48,11 @@ export const zhCN: EditMessages = {
     "pageSettings.layout": "布局",
     "pageSettings.applySize": "应用大小",
 
+    // A number out of range
+    "number.fromTo": "请输入 {min} 到 {max} 之间的数字。",
+    "number.wholeFromTo": "请输入 {min} 到 {max} 之间的整数。",
+    "number.aboveUpTo": "请输入大于 {min} 且不超过 {max} 的数字。",
+
     // Page sizes
     "pageSize.legal": "法律专用纸",
     "pageSize.a5": "A5",
@@ -543,6 +548,8 @@ export const zhCN: EditMessages = {
     "pageSetup.differentOddEven": "奇偶页不同",
     "pageSetup.headerFromEdge": "页眉距边界",
     "pageSetup.footerFromEdge": "页脚距边界",
+    "pageSetup.marginsTooWide": "左右页边距过大，没有留出文本的空间。",
+    "pageSetup.marginsTooTall": "上下页边距过大，没有留出文本的空间。",
 
     "noteOptions.title": "脚注和尾注",
     "noteOptions.footnotes": "脚注",

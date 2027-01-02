@@ -10,11 +10,13 @@
 // which the caller turns into the edit of what changed.
 
 import type { GridHorizontalAlignment, GridVerticalAlignment } from "@docmentis/udoc-wasm";
-import { createModalLayer, ICON_CLEAR, on } from "@docmentis/udoc-ui/internal";
+import { createFormError, createModalLayer, ICON_CLEAR, on } from "@docmentis/udoc-ui/internal";
 import { degreesOf, INDENTED, MAX_INDENT, rotationOf, STACKED_TEXT } from "../cell-alignment-edits.js";
 import type { CellAlignmentValues } from "../cell-alignment-edits.js";
 import type { I18n, MessageKey } from "../i18n/index.js";
-import { dialogSelect, fieldRow, numberField, numberInput, selectField } from "./dialog-fields.js";
+import { readNumber } from "../number-range.js";
+import type { NumberRange } from "../number-range.js";
+import { dialogSelect, fieldRow, numberField, numberInput, refuseNumbers, selectField } from "./dialog-fields.js";
 
 const HORIZONTALS: readonly (readonly [GridHorizontalAlignment, MessageKey])[] = [
     ["general", "cellAlignment.general"],
@@ -41,13 +43,8 @@ const DIRECTIONS: readonly (readonly [number, MessageKey])[] = [
     [2, "cellAlignment.rightToLeft"],
 ];
 
-/** A whole number from `min` to `max` in `text`, else `NaN`. */
-function parseWhole(text: string, min: number, max: number): number {
-    const trimmed = text.trim().replace("−", "-");
-    if (!/^[-+]?\d+$/.test(trimmed)) return Number.NaN;
-    const n = Number(trimmed);
-    return n >= min && n <= max ? n : Number.NaN;
-}
+const INDENT: NumberRange = { min: 0, max: MAX_INDENT, whole: true };
+const DEGREES: NumberRange = { min: -90, max: 90, whole: true };
 
 /** A checkbox after its label. */
 function checkbox(labelText: string): { el: HTMLLabelElement; input: HTMLInputElement } {
@@ -113,8 +110,7 @@ export function createCellAlignmentModal(i18n: I18n) {
     body.className = "udoc-page-modal__body";
     const horizontal = dialogSelect(i18n, "cellAlignment.horizontal", HORIZONTALS, () => settle());
     const indent = numberInput("numeric");
-    const indentSteps = { step: 1, min: 0, max: MAX_INDENT };
-    const indentField = numberField(i18n.t("cellAlignment.indent"), indent, () => indentSteps);
+    const indentField = numberField(i18n.t("cellAlignment.indent"), indent, () => ({ step: 1, ...INDENT }));
     indentField.classList.add("udoc-page-modal__unit");
     const vertical = dialogSelect(i18n, "cellAlignment.vertical", VERTICALS);
     const justifyLastLine = checkbox(i18n.t("cellAlignment.justifyDistributed"));
@@ -122,8 +118,7 @@ export function createCellAlignmentModal(i18n: I18n) {
     const shrinkToFit = checkbox(i18n.t("cellAlignment.shrinkToFit"));
     const direction = dialogSelect(i18n, "cellAlignment.textDirection", DIRECTIONS);
     const degrees = numberInput("numeric");
-    const degreesSteps = { step: 1, min: -90, max: 90 };
-    const degreesField = numberField(i18n.t("cellAlignment.degrees"), degrees, () => degreesSteps);
+    const degreesField = numberField(i18n.t("cellAlignment.degrees"), degrees, () => ({ step: 1, ...DEGREES }));
     degreesField.classList.add("udoc-page-modal__unit");
     const stacked = checkbox(i18n.t("cellAlignment.verticalText"));
 
@@ -148,7 +143,8 @@ export function createCellAlignmentModal(i18n: I18n) {
     okBtn.type = "button";
     okBtn.className = "udoc-page-modal__apply";
     okBtn.textContent = i18n.t("common.ok");
-    footer.append(okBtn);
+    const error = createFormError("udoc-page-modal__footer-error");
+    footer.append(error.el, okBtn);
 
     dialog.append(header, body, footer);
     el.append(backdrop, dialog);
@@ -168,44 +164,31 @@ export function createCellAlignmentModal(i18n: I18n) {
         if (justifyLastLine.input.disabled) justifyLastLine.input.checked = false;
         degrees.disabled = stacked.input.checked;
         if (degrees.disabled) degrees.value = "0";
-        for (const input of [indent, degrees]) input.removeAttribute("aria-invalid");
+        error.clear();
     }
     on(stacked.input, "change", settle);
 
-    /** The form's values, or `null` while a field holds what isn't a whole
-     *  number in range — that field marked invalid, the dialog left open. */
-    function read(): CellAlignmentValues | null {
-        const indentValue = indent.disabled ? 0 : parseWhole(indent.value, 0, MAX_INDENT);
-        const degreesValue = degrees.disabled ? 0 : parseWhole(degrees.value, -90, 90);
-        let valid = true;
-        for (const [input, value] of [
-            [indent, indentValue],
-            [degrees, degreesValue],
-        ] as const) {
-            const bad = Number.isNaN(value);
-            input.setAttribute("aria-invalid", String(bad));
-            if (bad && valid) {
-                valid = false;
-                input.focus();
-                input.select();
-            }
-        }
-        if (!valid) return null;
+    /** The form's values, once its numbers are in range. */
+    function read(): CellAlignmentValues {
         return {
             horizontal: horizontal.value!,
-            indent: indentValue,
+            indent: readNumber(indent.value, INDENT)!,
             vertical: vertical.value!,
             justifyLastLine: justifyLastLine.input.checked,
             wrapText: wrapText.input.checked,
             shrinkToFit: shrinkToFit.input.checked,
             readingOrder: direction.value!,
-            textRotation: stacked.input.checked ? STACKED_TEXT : rotationOf(degreesValue),
+            textRotation: stacked.input.checked ? STACKED_TEXT : rotationOf(readNumber(degrees.value, DEGREES)!),
         };
     }
 
     function apply(): void {
+        const numbers = [
+            [indent, INDENT],
+            [degrees, DEGREES],
+        ] as const;
+        if (refuseNumbers(i18n, error, numbers)) return;
         const values = read();
-        if (!values) return;
         const done = onApply;
         close();
         done?.(values);

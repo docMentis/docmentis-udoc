@@ -1708,7 +1708,9 @@ export const uiStyles = css`
         font-variant-numeric: tabular-nums;
         box-sizing: border-box;
     }
-    .udoc-ui-root .udoc-colorpicker__hex[aria-invalid="true"] {
+    .udoc-ui-root .udoc-colorpicker__hex[aria-invalid="true"],
+    .udoc-ui-root
+        :is(.udoc-print-modal__input, .udoc-password-modal__input, .udoc-delimiter-modal__other)[aria-invalid="true"] {
         border-color: var(--udoc-color-error);
     }
     .udoc-ui-root .udoc-colorpicker__eyedropper {

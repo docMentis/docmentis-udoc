@@ -5,7 +5,7 @@
 // Storeless and imperative: mounted once and reused. `open(ctx)` seeds it with
 // what the selection reads and the callbacks that set the link or take it off.
 
-import { createModalLayer, ICON_CLEAR, on } from "@docmentis/udoc-ui/internal";
+import { createFormError, createModalLayer, ICON_CLEAR, on } from "@docmentis/udoc-ui/internal";
 import type { I18n } from "../i18n/index.js";
 
 /** What `open` needs: what the selection reads, and what sets or removes the
@@ -75,10 +75,8 @@ export function createLinkModal(i18n: I18n) {
     input.setAttribute("autocorrect", "off");
     input.placeholder = "https://";
     input.dir = "ltr";
-    const error = document.createElement("div");
-    error.className = "udoc-page-modal__error";
-    error.setAttribute("role", "alert");
-    body.append(field(i18n.t("link.text"), textInput), field(i18n.t("link.address"), input), error);
+    const error = createFormError("udoc-page-modal__error");
+    body.append(field(i18n.t("link.text"), textInput), field(i18n.t("link.address"), input), error.el);
 
     // --- footer ---
     const footer = document.createElement("div");
@@ -103,18 +101,13 @@ export function createLinkModal(i18n: I18n) {
     function sync(): void {
         okBtn.disabled = input.value.trim() === "";
     }
-    on(input, "input", () => {
-        error.textContent = "";
-        sync();
-    });
+    on(input, "input", sync);
 
     function apply(): void {
         const from = ctx;
         if (!from || input.value.trim() === "") return;
         if (!from.set(input.value, textInput.value)) {
-            error.textContent = i18n.t("link.invalidAddress");
-            input.focus();
-            input.select();
+            error.refuse(i18n.t("link.invalidAddress"), input);
             return;
         }
         close();
@@ -146,7 +139,7 @@ export function createLinkModal(i18n: I18n) {
         textInput.value = context.text;
         input.value = context.address;
         removeBtn.style.display = context.linked ? "" : "none";
-        error.textContent = "";
+        error.clear();
         sync();
         layer.show(input);
         input.select();

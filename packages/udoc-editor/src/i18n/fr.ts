@@ -48,6 +48,11 @@ export const fr: EditMessages = {
     "pageSettings.layout": "Mise en page",
     "pageSettings.applySize": "Appliquer la taille",
 
+    // A number out of range
+    "number.fromTo": "Saisissez un nombre de {min} à {max}.",
+    "number.wholeFromTo": "Saisissez un nombre entier de {min} à {max}.",
+    "number.aboveUpTo": "Saisissez un nombre supérieur à {min}, jusqu'à {max}.",
+
     // Page sizes
     "pageSize.legal": "Légal US",
     "pageSize.a5": "A5",
@@ -544,6 +549,8 @@ export const fr: EditMessages = {
     "pageSetup.differentOddEven": "Pages paires et impaires différentes",
     "pageSetup.headerFromEdge": "En-tête à partir du bord",
     "pageSetup.footerFromEdge": "Pied de page à partir du bord",
+    "pageSetup.marginsTooWide": "Les marges gauche et droite ne laissent pas de place au texte.",
+    "pageSetup.marginsTooTall": "Les marges haute et basse ne laissent pas de place au texte.",
 
     "noteOptions.title": "Notes de bas de page et de fin",
     "noteOptions.footnotes": "Notes de bas de page",

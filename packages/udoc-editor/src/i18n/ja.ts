@@ -48,6 +48,11 @@ export const ja: EditMessages = {
     "pageSettings.layout": "レイアウト",
     "pageSettings.applySize": "サイズを適用",
 
+    // A number out of range
+    "number.fromTo": "{min}から{max}までの数値を入力してください。",
+    "number.wholeFromTo": "{min}から{max}までの整数を入力してください。",
+    "number.aboveUpTo": "{min}より大きく{max}以下の数値を入力してください。",
+
     // Page sizes
     "pageSize.legal": "リーガル",
     "pageSize.a5": "A5",
@@ -543,6 +548,8 @@ export const ja: EditMessages = {
     "pageSetup.differentOddEven": "奇数/偶数ページ別指定",
     "pageSetup.headerFromEdge": "ヘッダーの端からの距離",
     "pageSetup.footerFromEdge": "フッターの端からの距離",
+    "pageSetup.marginsTooWide": "左右の余白が大きすぎて、本文の入る場所がありません。",
+    "pageSetup.marginsTooTall": "上下の余白が大きすぎて、本文の入る場所がありません。",
 
     "noteOptions.title": "脚注と文末脚注",
     "noteOptions.footnotes": "脚注",

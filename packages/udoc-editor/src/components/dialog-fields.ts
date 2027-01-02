@@ -1,8 +1,10 @@
 // The fields edit mode's dialogs are built of: a select, and a number with its up and
 // down buttons, each under the label that names it.
 import { createSelect, withStepper } from "@docmentis/udoc-ui/internal";
-import type { Select, SelectOption, Steps } from "@docmentis/udoc-ui/internal";
+import type { FormError, Select, SelectOption, Steps } from "@docmentis/udoc-ui/internal";
 import type { I18n, MessageKey } from "../i18n/index.js";
+import { rangeMessage, readNumber } from "../number-range.js";
+import type { NumberRange } from "../number-range.js";
 
 /** A label's text. */
 function fieldLabel(text: string): HTMLSpanElement {
@@ -21,12 +23,36 @@ export function numberInput(inputMode: "decimal" | "numeric"): HTMLInputElement 
     return input;
 }
 
-/** `input`, stepped by `steps`, under the label `text`, which names it. */
-export function numberField(text: string, input: HTMLInputElement, steps: () => Steps): HTMLLabelElement {
+/** `input`, stepped in the range it `takes`, under the label `text`, which names it. */
+export function numberField(
+    text: string,
+    input: HTMLInputElement,
+    takes: () => NumberRange & Pick<Steps, "step">,
+): HTMLLabelElement {
+    const steps = (): Steps => {
+        const { step, min, max, aboveMin } = takes();
+        return { step, min: aboveMin ? min + step : min, max };
+    };
     const el = document.createElement("label");
     el.className = "udoc-page-modal__field";
     el.append(fieldLabel(text), withStepper(input, steps));
     return el;
+}
+
+/** Refuse the form of `error` where one of `fields` says no number in its range, saying what
+ *  the first of those asks for. Whether it did. */
+export function refuseNumbers(
+    i18n: I18n,
+    error: FormError,
+    fields: readonly (readonly [HTMLInputElement, NumberRange])[],
+): boolean {
+    const asked = fields
+        .filter(([input, range]) => !input.disabled && Number.isNaN(readNumber(input.value, range)))
+        .map(([input, range]) => ({ input, message: rangeMessage(i18n, range) }));
+    const message = asked[0]?.message;
+    if (message === undefined) return false;
+    error.refuse(message, ...asked.filter((field) => field.message === message).map(({ input }) => input));
+    return true;
 }
 
 /** A select's options, each value by its label. */

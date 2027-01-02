@@ -20,6 +20,7 @@ import { createModalLayer } from "../modal-layer.js";
 import type { I18n, MessageKey } from "../i18n/index.js";
 import { csvPreviewLines } from "../source.js";
 import { uniqueId } from "../unique-id.js";
+import { createFormError } from "./FormError.js";
 
 /** The delimiters offered by name, in order. */
 const CHOICES: ReadonlyArray<{ delimiter: string; label: MessageKey }> = [
@@ -110,11 +111,7 @@ export function createDelimiterModal(i18n: I18n) {
         radioRow(OTHER, i18n.t("delimiter.other"), otherInput),
     );
 
-    const error = document.createElement("p");
-    error.className = "udoc-delimiter-modal__error";
-    error.id = uniqueId("delimiter-modal-error");
-    error.setAttribute("aria-live", "polite");
-    otherInput.setAttribute("aria-describedby", error.id);
+    const error = createFormError("udoc-delimiter-modal__error");
 
     const footer = document.createElement("div");
     footer.className = "udoc-delimiter-modal__footer";
@@ -124,7 +121,7 @@ export function createDelimiterModal(i18n: I18n) {
     openButton.textContent = i18n.t("delimiter.open");
     footer.appendChild(openButton);
 
-    form.append(message, preview, radioGroup, error, footer);
+    form.append(message, preview, radioGroup, error.el, footer);
     dialog.append(heading, form);
     el.append(backdrop, dialog);
 
@@ -165,11 +162,11 @@ export function createDelimiterModal(i18n: I18n) {
         lines = [];
         preview.replaceChildren();
         otherInput.value = "";
-        error.textContent = "";
+        error.clear();
     }
 
     on(radioGroup, "change", () => {
-        error.textContent = "";
+        error.clear();
         renderPreview();
     });
     // A press on Other's field picks it, as typing in it does. Tab going by doesn't.
@@ -179,15 +176,13 @@ export function createDelimiterModal(i18n: I18n) {
     });
     on(otherInput, "input", () => {
         radios.get(OTHER)!.checked = true;
-        error.textContent = "";
         renderPreview();
     });
     on(form, "submit", (e) => {
         e.preventDefault();
         const delimiter = picked();
         if (delimiter === null) {
-            error.textContent = i18n.t("delimiter.otherInvalid");
-            otherInput.focus();
+            error.refuse(i18n.t("delimiter.otherInvalid"), otherInput);
             return;
         }
         if (!answer) return;
@@ -210,7 +205,7 @@ export function createDelimiterModal(i18n: I18n) {
         const choice = named ?? radios.get(OTHER)!;
         choice.checked = true;
         otherInput.value = named ? "" : guess;
-        error.textContent = "";
+        error.clear();
         renderPreview();
         layer.show(choice);
         return new Promise((resolve) => {

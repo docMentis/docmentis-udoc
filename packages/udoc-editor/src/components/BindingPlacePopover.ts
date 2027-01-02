@@ -20,7 +20,7 @@
 //
 // Storeless and imperative: mounted once and reused, `open(ctx)` seeding it
 // with the binding place's binding and what applying and removing do.
-import { ICON_ADD, ICON_DELETE, createMenuController, on } from "@docmentis/udoc-ui/internal";
+import { ICON_ADD, ICON_DELETE, createFormError, createMenuController, on } from "@docmentis/udoc-ui/internal";
 import type {
     Binding,
     BindingOption,
@@ -126,11 +126,20 @@ function newValue(choice: ListedChoice): string {
     return String(n);
 }
 
-/** One field of the form: its label, its input, and whether it is a box. */
+/** The values `text` lists, a comma between them. */
+function valuesIn(text: string): string[] {
+    return text
+        .split(",")
+        .map((value) => value.trim())
+        .filter((value) => value !== "");
+}
+
+/** One field of the form: its label, its input, and which texts it takes. */
 interface Field {
     readonly key: string;
     readonly label: MessageKey;
     readonly input: HTMLInputElement;
+    takes(text: string): boolean;
 }
 
 /** Build the binding place popover, mounted once and re-seeded by `open`. */
@@ -162,9 +171,7 @@ export function createBindingPlacePopover(i18n: I18n) {
     const addOption = addButton(i18n.t("bindingPlace.addOption"));
     const addOtherwise = addButton(i18n.t("bindingPlace.addOtherwise"));
     adding.append(addOption, addOtherwise);
-    const error = document.createElement("div");
-    error.className = "udoc-page-modal__error";
-    error.setAttribute("role", "alert");
+    const error = createFormError("udoc-page-modal__error");
     const footer = document.createElement("div");
     footer.className = "udoc-binding-place-popover__footer";
     const doneBtn = document.createElement("button");
@@ -172,7 +179,7 @@ export function createBindingPlacePopover(i18n: I18n) {
     doneBtn.className = "udoc-page-modal__apply";
     doneBtn.textContent = i18n.t("common.done");
     footer.append(doneBtn);
-    panel.append(header, form, options, error, footer);
+    panel.append(header, form, options, error.el, footer);
 
     // The shell, which holds this, would take a Delete here for one of what is selected.
     on(panel, "keydown", (e: KeyboardEvent) => {
@@ -205,17 +212,20 @@ export function createBindingPlacePopover(i18n: I18n) {
         return button;
     }
 
-    function field(key: string, label: MessageKey, value: string, type: "text" | "checkbox" = "text"): Field {
+    /** A field called `label` that holds `value`: a text `takes` is true for, or a box where
+     *  it is null. */
+    function field(key: string, label: MessageKey, value: string, takes: Field["takes"] | null): Field {
         const input = document.createElement("input");
-        input.type = type;
-        if (type === "checkbox") input.checked = value === "true";
+        input.type = takes ? "text" : "checkbox";
+        if (!takes) input.checked = value === "true";
         else {
             input.value = value;
             input.className = "udoc-page-modal__input";
             input.spellcheck = false;
         }
-        return { key, label, input };
+        return { key, label, input, takes: takes ?? (() => true) };
     }
+    const pathField = (path: string) => field("path", "bindingPlace.path", path, (text) => isPath(text.trim()));
 
     /** The fields `binding`'s kind has, filled from it — a repeat over whole
      *  slides or rows, where `whole` says it is one, no separators. */
@@ -223,48 +233,46 @@ export function createBindingPlacePopover(i18n: I18n) {
         if ("otherwise" in binding) return [];
         if ("variable" in binding) {
             const { path, default: fallback } = binding.variable;
-            return [field("path", "bindingPlace.path", path), field("default", "bindingPlace.default", fallback ?? "")];
+            return [pathField(path), field("default", "bindingPlace.default", fallback ?? "", isLiteral)];
         }
         if ("repeat" in binding) {
             const { item, path, join, last } = binding.repeat;
-            const named = [field("item", "bindingPlace.item", item), field("path", "bindingPlace.path", path)];
+            const named = [field("item", "bindingPlace.item", item, (text) => isName(text.trim())), pathField(path)];
             if (whole) return named;
             return [
                 ...named,
-                field("join", "bindingPlace.join", join ?? ""),
-                field("last", "bindingPlace.last", last ?? ""),
+                field("join", "bindingPlace.join", join ?? "", isLiteral),
+                field("last", "bindingPlace.last", last ?? "", isLiteral),
             ];
         }
         if ("condition" in binding) {
             const { not, path } = binding.condition;
-            return [
-                field("path", "bindingPlace.path", path),
-                field("not", "bindingPlace.not", String(not), "checkbox"),
-            ];
+            return [pathField(path), field("not", "bindingPlace.not", String(not), null)];
         }
-        if ("choice" in binding) return [field("path", "bindingPlace.path", binding.choice.path)];
-        return [field("values", "bindingPlace.values", binding.option.values.join(", "))];
+        if ("choice" in binding) return [pathField(binding.choice.path)];
+        return [
+            field("values", "bindingPlace.values", binding.option.values.join(", "), (text) => {
+                const values = valuesIn(text);
+                return values.length > 0 && values.every(isLiteral);
+            }),
+        ];
     }
 
-    /** The binding or option the fields say, of `kind`'s kind; null where one
-     *  is wrong. */
-    function read(kind: Binding): Binding | null {
+    /** The binding or option the fields say, of `kind`'s kind. */
+    function read(kind: Binding): Binding {
         const value = (key: string) => fields.find((f) => f.key === key)?.input.value.trim() ?? "";
         const optional = (key: string) => {
             const text = fields.find((f) => f.key === key)?.input.value ?? "";
             return text === "" ? undefined : text;
         };
-        const literal = (text: string | undefined) => text === undefined || isLiteral(text);
         if ("otherwise" in kind) return kind;
         if ("variable" in kind) {
             const path = value("path");
             const fallback = optional("default");
-            if (!isPath(path) || !literal(fallback)) return null;
             return { variable: fallback === undefined ? { path } : { path, default: fallback } };
         }
         if ("repeat" in kind) {
             const [item, path, join, last] = [value("item"), value("path"), optional("join"), optional("last")];
-            if (!isName(item) || !isPath(path) || !literal(join) || !literal(last)) return null;
             return {
                 repeat: {
                     item,
@@ -277,17 +285,10 @@ export function createBindingPlacePopover(i18n: I18n) {
         if ("condition" in kind) {
             const path = value("path");
             const not = fields.find((f) => f.key === "not")?.input.checked ?? false;
-            return isPath(path) ? { condition: { not, path } } : null;
+            return { condition: { not, path } };
         }
-        if ("choice" in kind) {
-            const path = value("path");
-            return isPath(path) ? { choice: { path } } : null;
-        }
-        const values = value("values")
-            .split(",")
-            .map((text) => text.trim())
-            .filter((text) => text !== "");
-        return values.length > 0 && values.every(isLiteral) ? { option: { values } } : null;
+        if ("choice" in kind) return { choice: { path: value("path") } };
+        return { option: { values: valuesIn(value("values")) } };
     }
 
     /** List `choice`'s options and its otherwise, the one shown picked, each
@@ -402,12 +403,13 @@ export function createBindingPlacePopover(i18n: I18n) {
     function apply(): void {
         const open = ctx;
         if (!open) return;
-        const binding = read(open.binding);
-        if (binding === null) {
-            error.textContent = i18n.t("bindingPlace.invalid");
+        const wrong = fields.filter(({ input, takes }) => !takes(input.value)).map(({ input }) => input);
+        if (wrong.length > 0) {
+            error.refuse(i18n.t("bindingPlace.invalid"), ...wrong);
             return;
         }
-        error.textContent = "";
+        error.clear();
+        const binding = read(open.binding);
         if (JSON.stringify(binding) === JSON.stringify(open.binding)) {
             controller.close();
             return;
@@ -447,7 +449,7 @@ export function createBindingPlacePopover(i18n: I18n) {
             }),
         );
         listOptions(context.choice);
-        error.textContent = "";
+        error.clear();
         // Below the bar, kept on screen: above it where the window has no room
         // below and has above, else as low as it can.
         const width = 260;

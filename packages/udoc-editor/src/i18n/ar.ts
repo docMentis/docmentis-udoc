@@ -48,6 +48,11 @@ export const ar: EditMessages = {
     "pageSettings.layout": "التخطيط",
     "pageSettings.applySize": "تطبيق الحجم",
 
+    // A number out of range
+    "number.fromTo": "أدخل رقمًا من {min} إلى {max}.",
+    "number.wholeFromTo": "أدخل رقمًا صحيحًا من {min} إلى {max}.",
+    "number.aboveUpTo": "أدخل رقمًا أكبر من {min} ولا يتجاوز {max}.",
+
     // Page sizes
     "pageSize.legal": "قانوني",
     "pageSize.a5": "A5",
@@ -543,6 +548,8 @@ export const ar: EditMessages = {
     "pageSetup.differentOddEven": "صفحات فردية وزوجية مختلفة",
     "pageSetup.headerFromEdge": "الرأس من الحافة",
     "pageSetup.footerFromEdge": "التذييل من الحافة",
+    "pageSetup.marginsTooWide": "لا يترك الهامشان الأيسر والأيمن مساحة للنص.",
+    "pageSetup.marginsTooTall": "لا يترك الهامشان العلوي والسفلي مساحة للنص.",
 
     "noteOptions.title": "الحاشية السفلية والتعليق الختامي",
     "noteOptions.footnotes": "الحواشي السفلية",

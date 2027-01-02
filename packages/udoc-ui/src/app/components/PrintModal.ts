@@ -21,6 +21,7 @@ import type { Paper, PrintOptions, PrintPaper, PrintQuality, PrintSetup, PrintTi
 import type { DocProfile } from "../profiles.js";
 import { hasTimescale, isProjectView } from "../state.js";
 import type { I18n, MessageKey } from "../i18n/index.js";
+import { createFormError } from "./FormError.js";
 import { createSelect } from "./Select.js";
 import type { Select } from "./Select.js";
 import { withStepper } from "./Stepper.js";
@@ -300,9 +301,7 @@ export function createPrintModal(i18n: I18n) {
     );
     const qualitySection = selectSection("print.quality", QUALITIES);
 
-    const error = document.createElement("p");
-    error.className = "udoc-print-modal__error";
-    error.setAttribute("aria-live", "polite");
+    const error = createFormError("udoc-print-modal__error");
 
     // --- footer ---
     const footer = document.createElement("div");
@@ -325,7 +324,7 @@ export function createPrintModal(i18n: I18n) {
         pagesLabel,
         radioGroup,
         ...rowsOf(qualitySection),
-        error,
+        error.el,
     );
     dialog.append(header, body, footer);
     el.append(backdrop, dialog);
@@ -351,7 +350,7 @@ export function createPrintModal(i18n: I18n) {
         fromInput.disabled = range !== "fromTo";
         toInput.disabled = range !== "fromTo";
         customInput.disabled = range !== "custom";
-        error.textContent = "";
+        error.clear();
     }
 
     function choose(range: Range): void {
@@ -360,10 +359,6 @@ export function createPrintModal(i18n: I18n) {
     }
 
     for (const radio of radios.values()) on(radio, "change", render);
-    // Clicking into a range's input chooses that range, as in the viewer.
-    on(fromInput, "focus", () => choose("fromTo"));
-    on(toInput, "focus", () => choose("fromTo"));
-    on(customInput, "focus", () => choose("custom"));
 
     /** The page indices chosen, or null after saying what is wrong with them —
      *  those shown among the pages named. */
@@ -372,7 +367,8 @@ export function createPrintModal(i18n: I18n) {
         if (!named || context.pageSubset === null) return named;
         const shown = named.filter((page) => showsPage(context.pageSubset, page));
         if (shown.length === 0) {
-            error.textContent = i18n.t(PAGE_WORDS[context.pageNoun].noneShown);
+            const typed = [fromInput, toInput, customInput].filter((input) => !input.disabled);
+            error.refuse(i18n.t(PAGE_WORDS[context.pageNoun].noneShown), ...typed);
             return null;
         }
         return shown;
@@ -394,18 +390,19 @@ export function createPrintModal(i18n: I18n) {
                 const from = parsePageNumber(fromInput.value, pageCount, context.firstSlideNumber);
                 const to = parsePageNumber(toInput.value, pageCount, context.firstSlideNumber);
                 if (from === null || to === null) {
-                    error.textContent = i18n.t(words.fromToInvalid, numbers);
+                    const wrong = [...(from === null ? [fromInput] : []), ...(to === null ? [toInput] : [])];
+                    error.refuse(i18n.t(words.fromToInvalid, numbers), ...wrong);
                     return null;
                 }
                 if (from > to) {
-                    error.textContent = i18n.t(words.fromAfterTo);
+                    error.refuse(i18n.t(words.fromAfterTo), fromInput, toInput);
                     return null;
                 }
                 return pagesFromTo(from, to);
             }
             case "custom": {
                 const pages = parsePageList(customInput.value, pageCount, context.firstSlideNumber);
-                if (pages === null) error.textContent = i18n.t(words.customInvalid, numbers);
+                if (pages === null) error.refuse(i18n.t(words.customInvalid, numbers), customInput);
                 return pages;
             }
         }

@@ -11,7 +11,7 @@
 // caller turns into the edit of what changed.
 
 import type { SectionNoteNumberRestart, TextNumberFormat } from "@docmentis/udoc-wasm";
-import { createModalLayer, createSelect, ICON_CLEAR, on } from "@docmentis/udoc-ui/internal";
+import { createFormError, createModalLayer, createSelect, ICON_CLEAR, on } from "@docmentis/udoc-ui/internal";
 import type { I18n } from "../i18n/index.js";
 import type {
     EndnoteLocation,
@@ -20,7 +20,17 @@ import type {
     NoteNumberingValues,
     NoteOptionsValues,
 } from "../note-options-edits.js";
-import { dialogSelect, fieldRow, numberField, numberInput, offers, selectField } from "./dialog-fields.js";
+import { readNumber } from "../number-range.js";
+import type { NumberRange } from "../number-range.js";
+import {
+    dialogSelect,
+    fieldRow,
+    numberField,
+    numberInput,
+    offers,
+    refuseNumbers,
+    selectField,
+} from "./dialog-fields.js";
 import type { Choices } from "./dialog-fields.js";
 
 /** The number formats the dialog offers, each by the numbers it paints, in
@@ -41,8 +51,8 @@ const RESTARTS: Choices<SectionNoteNumberRestart> = [
     ["eachPage", "noteOptions.restartEachPage"],
 ];
 
-/** The largest number a kind of note starts at: what a `w:numStart` holds. */
-const MAX_START = 2 ** 31 - 1;
+/** The numbers a kind of note starts at, up to the largest a `w:numStart` holds. */
+const START: NumberRange = { min: 1, max: 2 ** 31 - 1, whole: true };
 
 /** The numbers a format the dialog doesn't offer paints, for the option
  *  standing for a section's own. */
@@ -65,12 +75,11 @@ function groupHeading(text: string): HTMLDivElement {
 function numberingFields(i18n: I18n, eachPage: boolean) {
     const format = createSelect(i18n.t("noteOptions.numberFormat"), FORMATS);
     const start = numberInput("numeric");
-    const startSteps = { step: 1, min: 1, max: MAX_START };
     const restart = dialogSelect(i18n, "noteOptions.numbering", RESTARTS);
     return {
         rows: [
             fieldRow(selectField(format)),
-            fieldRow(numberField(i18n.t("noteOptions.startAt"), start, () => startSteps)),
+            fieldRow(numberField(i18n.t("noteOptions.startAt"), start, () => ({ step: 1, ...START }))),
             fieldRow(selectField(restart)),
         ],
         start,
@@ -84,20 +93,15 @@ function numberingFields(i18n: I18n, eachPage: boolean) {
             format.offer(offered ? FORMATS : [...FORMATS, { value: numberFormat, label: formatSample(numberFormat) }]);
             format.value = numberFormat;
             start.value = String(values.numberStart);
-            start.removeAttribute("aria-invalid");
             const restarts = RESTARTS.filter(([value]) => eachPage || value !== "eachPage" || value === numberRestart);
             restart.offer(offers(i18n, restarts));
             restart.value = numberRestart;
         },
-        /** The fields' values, or `null` while the start isn't a whole number
-         *  from 1. */
-        read(): NoteNumberingValues | null {
-            const numberStart = Number(start.value.trim());
-            const bad = start.value.trim() === "" || !Number.isInteger(numberStart);
-            if (bad || numberStart < 1 || numberStart > MAX_START) return null;
+        /** The fields' values, once the start is in range. */
+        read(): NoteNumberingValues {
             return {
                 numberFormat: format.value!,
-                numberStart,
+                numberStart: readNumber(start.value, START)!,
                 numberRestart: restart.value!,
             };
         },
@@ -175,7 +179,8 @@ export function createNoteOptionsModal(i18n: I18n) {
     okBtn.type = "button";
     okBtn.className = "udoc-page-modal__apply";
     okBtn.textContent = i18n.t("common.ok");
-    footer.append(okBtn);
+    const error = createFormError("udoc-page-modal__footer-error");
+    footer.append(error.el, okBtn);
 
     dialog.append(header, body, footer);
     el.append(backdrop, dialog);
@@ -185,7 +190,6 @@ export function createNoteOptionsModal(i18n: I18n) {
     const layer = createModalLayer(el, { escape: () => close() });
 
     for (const input of [footnotes.start, endnotes.start]) {
-        on(input, "input", () => input.removeAttribute("aria-invalid"));
         on(input, "keydown", (e) => {
             if ((e as KeyboardEvent).key === "Enter") {
                 e.preventDefault();
@@ -194,38 +198,21 @@ export function createNoteOptionsModal(i18n: I18n) {
         });
     }
 
-    /** Mark `input` invalid and put the caret in it. */
-    function reject(input: HTMLInputElement): void {
-        input.setAttribute("aria-invalid", "true");
-        input.focus();
-        input.select();
-    }
-
-    /** The form's values, or `null` while a start isn't a whole number from 1
-     *  — that field marked invalid, the dialog left open. */
-    function read(): NoteOptionsValues | null {
-        const footnoteValues = footnotes.read();
-        if (!footnoteValues) {
-            reject(footnotes.start);
-            return null;
-        }
-        const endnoteValues = endnotes.read();
-        if (!endnoteValues) {
-            reject(endnotes.start);
-            return null;
-        }
+    /** The form's values, once its numbers are in range. */
+    function read(): NoteOptionsValues {
         return {
             footnoteLocation: location.value!,
             endnoteLocation: endnoteLocation.value!,
-            footnotes: footnoteValues,
-            endnotes: endnoteValues,
+            footnotes: footnotes.read(),
+            endnotes: endnotes.read(),
             convert: convert.value!,
         };
     }
 
     function apply(): void {
+        const starts = [footnotes.start, endnotes.start].map((input) => [input, START] as const);
+        if (refuseNumbers(i18n, error, starts)) return;
         const values = read();
-        if (!values) return;
         const done = onApply;
         close();
         done?.(values);
@@ -242,6 +229,7 @@ export function createNoteOptionsModal(i18n: I18n) {
         convert.value = seed.convert;
         footnotes.set(seed.footnotes);
         endnotes.set(seed.endnotes);
+        error.clear();
         layer.show(location.trigger);
     }
 

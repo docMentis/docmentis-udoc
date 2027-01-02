@@ -48,6 +48,11 @@ export const ptBR: EditMessages = {
     "pageSettings.layout": "Layout",
     "pageSettings.applySize": "Aplicar Tamanho",
 
+    // A number out of range
+    "number.fromTo": "Digite um número de {min} a {max}.",
+    "number.wholeFromTo": "Digite um número inteiro de {min} a {max}.",
+    "number.aboveUpTo": "Digite um número acima de {min}, até {max}.",
+
     // Page sizes
     "pageSize.legal": "Ofício",
     "pageSize.a5": "A5",
@@ -544,6 +549,8 @@ export const ptBR: EditMessages = {
     "pageSetup.differentOddEven": "Páginas pares e ímpares diferentes",
     "pageSetup.headerFromEdge": "Cabeçalho a partir da borda",
     "pageSetup.footerFromEdge": "Rodapé a partir da borda",
+    "pageSetup.marginsTooWide": "As margens esquerda e direita não deixam espaço para o texto.",
+    "pageSetup.marginsTooTall": "As margens superior e inferior não deixam espaço para o texto.",
 
     "noteOptions.title": "Notas de Rodapé e Notas de Fim",
     "noteOptions.footnotes": "Notas de rodapé",

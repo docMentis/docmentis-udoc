@@ -21,6 +21,7 @@ import { createModalLayer } from "../modal-layer.js";
 import { ICON_LOCK, ICON_PASSWORD_HIDE, ICON_PASSWORD_SHOW } from "../icons.js";
 import type { I18n } from "../i18n/index.js";
 import { uniqueId } from "../unique-id.js";
+import { createFormError } from "./FormError.js";
 
 /**
  * Build the password dialog. The returned handle is mounted once by the shell
@@ -71,11 +72,7 @@ export function createPasswordModal(i18n: I18n) {
     toggle.className = "udoc-password-modal__toggle";
     field.append(input, toggle);
 
-    const error = document.createElement("p");
-    error.className = "udoc-password-modal__error";
-    error.id = uniqueId("password-modal-error");
-    error.setAttribute("aria-live", "polite");
-    input.setAttribute("aria-describedby", error.id);
+    const error = createFormError("udoc-password-modal__error");
 
     const footer = document.createElement("div");
     footer.className = "udoc-password-modal__footer";
@@ -85,7 +82,7 @@ export function createPasswordModal(i18n: I18n) {
     unlock.textContent = i18n.t("password.unlock");
     footer.appendChild(unlock);
 
-    form.append(message, field, error, footer);
+    form.append(message, field, error.el, footer);
     dialog.append(header, form);
     el.append(backdrop, dialog);
 
@@ -121,9 +118,6 @@ export function createPasswordModal(i18n: I18n) {
         answer = null;
         give(password);
     });
-    on(input, "input", () => {
-        error.textContent = "";
-    });
     on(toggle, "click", () => reveal(input.type === "password"));
 
     /**
@@ -135,9 +129,10 @@ export function createPasswordModal(i18n: I18n) {
     function ask(refused: boolean): Promise<string | null> {
         // An outstanding ask is abandoned rather than stacked.
         answer?.(null);
-        error.textContent = refused ? i18n.t("password.incorrect") : "";
         setWaiting(false);
         if (!layer.shown) reveal(false);
+        if (refused) error.refuse(i18n.t("password.incorrect"), input);
+        else error.clear();
         layer.show(input);
         return new Promise((resolve) => {
             answer = resolve;
@@ -152,7 +147,7 @@ export function createPasswordModal(i18n: I18n) {
         if (!layer.shown) return;
         layer.hide();
         input.value = "";
-        error.textContent = "";
+        error.clear();
     }
 
     function mount(parent: HTMLElement): void {

@@ -6,7 +6,7 @@
 // Storeless and imperative: mounted once and reused. `open(ctx)` seeds it with
 // the source and the callbacks that read one and put one in the document.
 
-import { createModalLayer, ICON_CLEAR, on } from "@docmentis/udoc-ui/internal";
+import { createFormError, createModalLayer, ICON_CLEAR, on } from "@docmentis/udoc-ui/internal";
 import type { MathContent } from "@docmentis/udoc-wasm";
 import { equationProblem } from "../equation-problem.js";
 import type { I18n } from "../i18n/index.js";
@@ -82,10 +82,8 @@ export function createEquationModal(i18n: I18n) {
     text.dir = "ltr";
     text.rows = 4;
     text.setAttribute("aria-label", hint.textContent);
-    const error = document.createElement("div");
-    error.className = "udoc-page-modal__error";
-    error.setAttribute("role", "alert");
-    body.append(preview, hint, text, error);
+    const error = createFormError("udoc-page-modal__error");
+    body.append(preview, hint, text, error.el);
 
     // --- footer ---
     const footer = document.createElement("div");
@@ -104,6 +102,8 @@ export function createEquationModal(i18n: I18n) {
     let reading = false;
     let pictureUrl: string | null = null;
     let problemTimer: ReturnType<typeof setTimeout> | null = null;
+    /** Whether Enter or OK has said already what is wrong with the source as it is. */
+    let refused = false;
     const layer = createModalLayer(el, { escape: () => close() });
 
     function showPicture(image: PreviewImage | null): void {
@@ -115,17 +115,12 @@ export function createEquationModal(i18n: I18n) {
         preview.classList.remove("udoc-equation__preview--stale");
     }
 
-    function showProblem(message: string, delay: number): void {
+    /** Take away what is wrong, said or about to be. */
+    function clearProblem(): void {
         if (problemTimer !== null) clearTimeout(problemTimer);
         problemTimer = null;
-        if (message === "" || delay === 0) {
-            error.textContent = message;
-            return;
-        }
-        problemTimer = setTimeout(() => {
-            problemTimer = null;
-            error.textContent = message;
-        }, delay);
+        refused = false;
+        error.clear();
     }
 
     /** Show `read`, what the source now is. One that doesn't read keeps the last
@@ -133,11 +128,11 @@ export function createEquationModal(i18n: I18n) {
     function show(read: EquationReading): void {
         okBtn.disabled = text.value.trim() === "";
         if ("content" in read) {
-            showProblem("", 0);
             showPicture(read.image);
             return;
         }
-        showProblem(equationProblem(i18n, read.problem), PROBLEM_DELAY_MS);
+        const message = equationProblem(i18n, read.problem);
+        if (!refused) problemTimer = setTimeout(() => error.show(message, text), PROBLEM_DELAY_MS);
         preview.classList.add("udoc-equation__preview--stale");
     }
 
@@ -160,7 +155,7 @@ export function createEquationModal(i18n: I18n) {
     }
     on(text, "input", () => {
         okBtn.disabled = text.value.trim() === "";
-        showProblem("", 0);
+        clearProblem();
         void refresh();
     });
 
@@ -177,9 +172,10 @@ export function createEquationModal(i18n: I18n) {
         const read = await from.read(latex, PREVIEW_EM);
         if (ctx !== from) return;
         if (!("content" in read)) {
-            showProblem(equationProblem(i18n, read.problem), 0);
+            clearProblem();
+            refused = true;
+            error.refuse(equationProblem(i18n, read.problem), text);
             const at = [...latex].slice(0, read.at).join("").length;
-            text.focus();
             text.setSelectionRange(at, at);
             return;
         }
@@ -205,7 +201,7 @@ export function createEquationModal(i18n: I18n) {
         seed = context.latex;
         text.value = seed;
         okBtn.disabled = seed === "";
-        showProblem("", 0);
+        clearProblem();
         showPicture(null);
         layer.show(text);
         text.select();
@@ -217,7 +213,7 @@ export function createEquationModal(i18n: I18n) {
         if (!from) return;
         ctx = null;
         layer.hide();
-        showProblem("", 0);
+        clearProblem();
         showPicture(null);
         from.onClose();
     }

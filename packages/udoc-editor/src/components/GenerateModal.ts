@@ -9,7 +9,7 @@
 // the data and the callback that turns Generate into a download; it owns no
 // document state of its own.
 
-import { createModalLayer, ICON_CLEAR, on } from "@docmentis/udoc-ui/internal";
+import { createFormError, createModalLayer, ICON_CLEAR, on, setDisabled } from "@docmentis/udoc-ui/internal";
 import type { BindingData } from "@docmentis/udoc-wasm";
 import type { I18n } from "../i18n/index.js";
 
@@ -74,10 +74,8 @@ export function createGenerateModal(i18n: I18n) {
     text.className = "udoc-page-modal__json";
     text.spellcheck = false;
     text.setAttribute("aria-label", i18n.t("generate.hint"));
-    const error = document.createElement("div");
-    error.className = "udoc-page-modal__error";
-    error.setAttribute("role", "alert");
-    body.append(hint, text, error);
+    const error = createFormError("udoc-page-modal__error");
+    body.append(hint, text, error.el);
 
     // --- footer ---
     const footer = document.createElement("div");
@@ -106,8 +104,8 @@ export function createGenerateModal(i18n: I18n) {
 
     function setBusy(next: boolean): void {
         busy = next;
-        generateBtn.disabled = next;
-        openBtn.disabled = next;
+        setDisabled(generateBtn, next);
+        setDisabled(openBtn, next);
     }
 
     on(openBtn, "click", () => file.click());
@@ -117,7 +115,7 @@ export function createGenerateModal(i18n: I18n) {
         if (!chosen) return;
         void chosen.text().then((json) => {
             text.value = json;
-            error.textContent = "";
+            error.clear();
         });
     });
 
@@ -125,17 +123,17 @@ export function createGenerateModal(i18n: I18n) {
         if (!ctx || busy) return;
         const data = readData(text.value);
         if (data === null) {
-            error.textContent = i18n.t("generate.invalid");
+            error.refuse(i18n.t("generate.invalid"), text);
             return;
         }
-        error.textContent = "";
+        error.clear();
         setBusy(true);
         try {
             await ctx.onGenerate(data);
             close();
         } catch (failure) {
             console.error("udoc: generating failed", failure);
-            error.textContent = i18n.t("generate.failed");
+            error.show(i18n.t("generate.failed"));
         } finally {
             setBusy(false);
         }
@@ -152,7 +150,7 @@ export function createGenerateModal(i18n: I18n) {
         heading.textContent = action;
         generateBtn.textContent = action;
         text.value = context.json;
-        error.textContent = "";
+        error.clear();
         setBusy(false);
         layer.show(text);
     }

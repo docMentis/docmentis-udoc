@@ -48,6 +48,11 @@ export const zhTW: EditMessages = {
     "pageSettings.layout": "版面配置",
     "pageSettings.applySize": "套用大小",
 
+    // A number out of range
+    "number.fromTo": "請輸入 {min} 到 {max} 之間的數字。",
+    "number.wholeFromTo": "請輸入 {min} 到 {max} 之間的整數。",
+    "number.aboveUpTo": "請輸入大於 {min} 且不超過 {max} 的數字。",
+
     // Page sizes
     "pageSize.legal": "Legal",
     "pageSize.a5": "A5",
@@ -543,6 +548,8 @@ export const zhTW: EditMessages = {
     "pageSetup.differentOddEven": "奇偶頁不同",
     "pageSetup.headerFromEdge": "頁首距離邊緣",
     "pageSetup.footerFromEdge": "頁尾距離邊緣",
+    "pageSetup.marginsTooWide": "左右邊界過大，沒有留出文字的空間。",
+    "pageSetup.marginsTooTall": "上下邊界過大，沒有留出文字的空間。",
 
     "noteOptions.title": "註腳及章節附註",
     "noteOptions.footnotes": "註腳",

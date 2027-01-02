@@ -49,6 +49,11 @@ export const en: EditMessages = {
     "pageSettings.layout": "Layout",
     "pageSettings.applySize": "Apply Size",
 
+    // A number out of range
+    "number.fromTo": "Enter a number from {min} to {max}.",
+    "number.wholeFromTo": "Enter a whole number from {min} to {max}.",
+    "number.aboveUpTo": "Enter a number above {min}, up to {max}.",
+
     // Page sizes
     "pageSize.legal": "Legal",
     "pageSize.a5": "A5",
@@ -544,6 +549,8 @@ export const en: EditMessages = {
     "pageSetup.differentOddEven": "Different odd and even",
     "pageSetup.headerFromEdge": "Header from edge",
     "pageSetup.footerFromEdge": "Footer from edge",
+    "pageSetup.marginsTooWide": "The left and right margins leave no room for the text.",
+    "pageSetup.marginsTooTall": "The top and bottom margins leave no room for the text.",
 
     "noteOptions.title": "Footnote and Endnote",
     "noteOptions.footnotes": "Footnotes",

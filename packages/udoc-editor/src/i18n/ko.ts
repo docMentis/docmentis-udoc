@@ -48,6 +48,11 @@ export const ko: EditMessages = {
     "pageSettings.layout": "레이아웃",
     "pageSettings.applySize": "크기 적용",
 
+    // A number out of range
+    "number.fromTo": "{min}에서 {max} 사이의 숫자를 입력하세요.",
+    "number.wholeFromTo": "{min}에서 {max} 사이의 정수를 입력하세요.",
+    "number.aboveUpTo": "{min}보다 크고 {max} 이하인 숫자를 입력하세요.",
+
     // Page sizes
     "pageSize.legal": "리갈",
     "pageSize.a5": "A5",
@@ -543,6 +548,8 @@ export const ko: EditMessages = {
     "pageSetup.differentOddEven": "짝수와 홀수 페이지를 다르게 지정",
     "pageSetup.headerFromEdge": "머리글 가장자리로부터",
     "pageSetup.footerFromEdge": "바닥글 가장자리로부터",
+    "pageSetup.marginsTooWide": "왼쪽과 오른쪽 여백이 너무 커서 텍스트가 들어갈 공간이 없습니다.",
+    "pageSetup.marginsTooTall": "위쪽과 아래쪽 여백이 너무 커서 텍스트가 들어갈 공간이 없습니다.",
 
     "noteOptions.title": "각주 및 미주",
     "noteOptions.footnotes": "각주",

@@ -260,8 +260,23 @@ export const editorStyles = css`
         outline: 2px solid var(--udoc-color-primary);
         outline-offset: -2px;
     }
-    .udoc-ui-root .udoc-page-modal__input[aria-invalid="true"]:focus {
+    .udoc-ui-root :is(.udoc-page-modal__json, .udoc-page-modal__input)[aria-invalid="true"] {
+        border-color: var(--udoc-color-error);
         outline-color: var(--udoc-color-error);
+    }
+    /* Beside the footer's buttons. A third line goes into the footer's padding, so an error
+       moves nothing. */
+    .udoc-ui-root .udoc-page-modal__footer-error {
+        flex: 1;
+        align-self: center;
+        min-width: 0;
+        margin: -7px 12px -7px 0;
+        font-size: 12px;
+        line-height: 16px;
+        color: var(--udoc-color-error);
+    }
+    .udoc-ui-root .udoc-page-modal__secondary + .udoc-page-modal__footer-error {
+        margin-left: 12px;
     }
 
     /* The Equation dialog's picture, over its source: an alpha mask in the text

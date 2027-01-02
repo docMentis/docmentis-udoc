@@ -18,6 +18,7 @@ import { on, optionStep, subscribeSelector } from "../../framework/index.js";
 import type { Action } from "../actions.js";
 import { ICON_CHEVRON_DOWN, ICON_CHEVRON_UP, ICON_CLEAR } from "../icons.js";
 import { createButton, nameShortcut } from "./controls.js";
+import { setInvalid } from "./FormError.js";
 import type { UIState } from "../state.js";
 import { profileFor } from "../profiles.js";
 import type { DocProfile } from "../profiles.js";
@@ -184,6 +185,7 @@ export function createSearchPanel(i18n: I18n, callbacks: SearchPanelCallbacks) {
     nav.className = "udoc-search-panel__nav";
     const status = document.createElement("span");
     status.className = "udoc-search-panel__status";
+    status.id = uniqueId("search-status");
     // Not a live region, which would be read at every batch of matches: the shell announces
     // what a search found, once it is over.
     const prevBtn = document.createElement("button");
@@ -293,7 +295,7 @@ export function createSearchPanel(i18n: I18n, callbacks: SearchPanelCallbacks) {
         regexBtn.classList.toggle("udoc-search-panel__toggle--active", slice.regex);
         regexBtn.setAttribute("aria-pressed", String(slice.regex));
         inputWrapper.classList.toggle("udoc-search-panel__input-wrapper--invalid", slice.invalidPattern);
-        input.setAttribute("aria-invalid", String(slice.invalidPattern));
+        setInvalid(input, slice.invalidPattern ? status : null);
         status.classList.toggle("udoc-search-panel__status--error", slice.invalidPattern);
         prevBtn.disabled = slice.matches.length === 0;
         nextBtn.disabled = slice.matches.length === 0;

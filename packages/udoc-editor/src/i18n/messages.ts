@@ -90,6 +90,14 @@ export interface Messages extends UIMessages {
     /** Apply Size */
     "pageSettings.applySize": string;
 
+    // What a dialog asks for where a number typed in it isn't one it takes
+    /** Enter a number from {min} to {max}. */
+    "number.fromTo": string;
+    /** Enter a whole number from {min} to {max}. */
+    "number.wholeFromTo": string;
+    /** Enter a number above {min}, up to {max}. */
+    "number.aboveUpTo": string;
+
     // Page sizes, beside those udoc-ui's print dialog names too
     /** Legal */
     "pageSize.legal": string;
@@ -1054,6 +1062,10 @@ export interface Messages extends UIMessages {
     "pageSetup.headerFromEdge": string;
     /** Footer from edge */
     "pageSetup.footerFromEdge": string;
+    /** The left and right margins leave no room for the text. */
+    "pageSetup.marginsTooWide": string;
+    /** The top and bottom margins leave no room for the text. */
+    "pageSetup.marginsTooTall": string;
 
     // The Footnote and Endnote dialog, the caret's section's notes
     /** Footnote and Endnote */

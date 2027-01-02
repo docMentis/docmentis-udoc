@@ -7,13 +7,18 @@
 // the page's sizes and the callback that turns Apply into the page's resize;
 // it owns no document state of its own.
 
-import { createModalLayer, ICON_CLEAR, on } from "@docmentis/udoc-ui/internal";
+import { createFormError, createModalLayer, ICON_CLEAR, on } from "@docmentis/udoc-ui/internal";
 import type { I18n } from "../i18n/index.js";
-import { numberField, numberInput } from "./dialog-fields.js";
+import { readNumber } from "../number-range.js";
+import type { NumberRange } from "../number-range.js";
+import { numberField, numberInput, refuseNumbers } from "./dialog-fields.js";
 
 /** The widest or tallest a page is resized to, in pixels — past it, a save's
  *  pixels would run to gigabytes. */
 const MAX_PIXELS = 16384;
+
+/** What a page's width or height takes. */
+const PIXELS: NumberRange = { min: 1, max: MAX_PIXELS, whole: true };
 
 /** What `open` needs: the page's sizes, turned as it shows, and how to
  *  resize it. */
@@ -31,13 +36,7 @@ export interface ImageSizeContext {
 /** A field called `labelText` of pixels. */
 function pixelsField(labelText: string): { field: HTMLLabelElement; input: HTMLInputElement } {
     const input = numberInput("numeric");
-    return { field: numberField(labelText, input, () => ({ step: 1, min: 1, max: MAX_PIXELS })), input };
-}
-
-/** A whole pixel count in `text`, or null for none in range. */
-function parsePixels(text: string): number | null {
-    const n = Math.round(parseFloat(text));
-    return Number.isFinite(n) && n >= 1 && n <= MAX_PIXELS ? n : null;
+    return { field: numberField(labelText, input, () => ({ step: 1, ...PIXELS })), input };
 }
 
 /** Build the Image Size dialog, mounted once and re-seeded by `open`. */
@@ -104,7 +103,8 @@ export function createImageSizeModal(i18n: I18n) {
     applyBtn.type = "button";
     applyBtn.className = "udoc-page-modal__apply";
     applyBtn.textContent = i18n.t("image.apply");
-    footer.append(resetBtn, applyBtn);
+    const error = createFormError("udoc-page-modal__footer-error");
+    footer.append(resetBtn, error.el, applyBtn);
 
     dialog.append(header, body, footer);
     el.append(backdrop, dialog);
@@ -120,24 +120,28 @@ export function createImageSizeModal(i18n: I18n) {
     function render(): void {
         widthInput.value = String(width);
         heightInput.value = String(height);
+        error.clear();
     }
 
-    // An edited side sets the other to the ratio while the lock is on; one
-    // that doesn't parse goes back to what it was.
+    /** `n`, a side worked out by the ratio, as one a page takes. */
+    const clampPixels = (n: number) => Math.min(MAX_PIXELS, Math.max(1, Math.round(n)));
+
+    // An edited side sets the other to the ratio while the lock is on. One that
+    // says no size stays as it is typed, for Apply to refuse.
     on(widthInput, "change", () => {
-        const n = parsePixels(widthInput.value);
-        if (n !== null) {
-            width = n;
-            if (keepInput.checked) height = Math.min(MAX_PIXELS, Math.max(1, Math.round(n / ratio)));
-        }
+        const n = readNumber(widthInput.value, PIXELS)!;
+        if (Number.isNaN(n)) return;
+        width = n;
+        if (!keepInput.checked) return;
+        height = clampPixels(n / ratio);
         render();
     });
     on(heightInput, "change", () => {
-        const n = parsePixels(heightInput.value);
-        if (n !== null) {
-            height = n;
-            if (keepInput.checked) width = Math.min(MAX_PIXELS, Math.max(1, Math.round(n * ratio)));
-        }
+        const n = readNumber(heightInput.value, PIXELS)!;
+        if (Number.isNaN(n)) return;
+        height = n;
+        if (!keepInput.checked) return;
+        width = clampPixels(n * ratio);
         render();
     });
 
@@ -150,6 +154,13 @@ export function createImageSizeModal(i18n: I18n) {
     });
 
     function apply(): void {
+        // One as it opened, or as the original, may be larger than what is typed can be.
+        const typed = [
+            ...(widthInput.value === String(width) ? [] : [widthInput]),
+            ...(heightInput.value === String(height) ? [] : [heightInput]),
+        ];
+        const ranges = typed.map((input) => [input, PIXELS] as const);
+        if (refuseNumbers(i18n, error, ranges)) return;
         ctx?.onResize(width, height);
         close();
     }

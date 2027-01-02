@@ -23,8 +23,10 @@ import type { Action } from "../actions.js";
 import type { I18n } from "../i18n/index.js";
 import { ICON_CHECK, ICON_CLEAR } from "../icons.js";
 import { createButton } from "./controls.js";
+import { setInvalid } from "./FormError.js";
 import { VIEW_MODE } from "../state.js";
 import type { ActiveCell, UIState } from "../state.js";
+import { uniqueId } from "../unique-id.js";
 
 /** The bar's height, CSS px: one line of contents, which it can't be dragged
  *  below, and the most it grows to, as a share of the viewport it sits in. */
@@ -106,6 +108,7 @@ export function createFormulaBar(i18n: I18n, hooks: FormulaBarHooks) {
     // The engine's own message, not translated.
     refusal.lang = "en";
     refusal.setAttribute("role", "alert");
+    refusal.id = uniqueId("formula-bar-refusal");
     refusal.hidden = true;
 
     // The Name Box and ✕ / ✓, at the bar's top however tall it is.
@@ -246,13 +249,13 @@ export function createFormulaBar(i18n: I18n, hooks: FormulaBarHooks) {
     function showRefusal(message: string): void {
         refusal.textContent = message;
         refusal.hidden = false;
-        input.setAttribute("aria-invalid", "true");
+        setInvalid(input, refusal);
     }
 
     /** Take a refusal away, and the field's invalid mark with it. */
     function clearRefusal(): void {
         refusal.hidden = true;
-        input.removeAttribute("aria-invalid");
+        setInvalid(input, null);
     }
 
     function destroy(): void {
