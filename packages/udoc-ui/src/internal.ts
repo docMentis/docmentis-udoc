@@ -43,6 +43,7 @@ export {
     alignMenuToBounds,
     createButton,
     createDropdownButton,
+    createMenuDivider,
     createMenuItem,
     createSegmentButton,
     createSplitButton,

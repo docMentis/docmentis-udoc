@@ -43,6 +43,13 @@ export const ko: Messages = {
     "toolbar.exitFullscreen": "전체 화면 종료",
     "toolbar.developer": "개발 도구",
 
+    // The Developer dialog
+    "developer.performanceCounter": "성능 카운터 표시",
+    "developer.performanceCounterDescription":
+        "보기 영역 모서리에 열기 및 다시 그리기 시간(대략적인 fps 포함)을 표시합니다.",
+    "developer.repaintArea": "다시 그린 영역 표시",
+    "developer.repaintAreaDescription": "마지막 프레임에서 실제로 다시 그린 부분에 테두리를 표시합니다.",
+
     // The people button: the collaboration the document is in
     "collaboration.label": "공동 편집",
     "collaboration.paused": "공동 편집 일시 중지됨",
@@ -446,6 +453,7 @@ export const ko: Messages = {
     "layers.locked": "잠김",
     "layers.hide": "레이어 숨기기",
     "layers.show": "레이어 표시",
+    "layers.nested": "{layer} 안의 레이어",
 
     // Right panel
     "rightPanel.search": "검색",
@@ -457,6 +465,7 @@ export const ko: Messages = {
     "rightPanel.close": "패널 닫기",
     "revisions.count": "변경 내용: {count}",
     "revisions.none": "추적된 변경 내용이 없습니다",
+    "revisions.group.other": "{group}, 변경 내용 {count}개",
     "revisions.insertion": "삽입",
     "revisions.deletion": "삭제",
     "revisions.move": "이동",
@@ -547,6 +556,7 @@ export const ko: Messages = {
     "comments.new": "새 메모",
     "comments.empty": "이 문서에 메모가 없습니다",
     "comments.loading": "메모를 불러오는 중…",
+    "comments.group.other": "{group}, 메모 {count}개",
 
     // A comment thread
     "comment.label": "메모",

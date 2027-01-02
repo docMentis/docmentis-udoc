@@ -43,6 +43,13 @@ export const ru: Messages = {
     "toolbar.exitFullscreen": "Выйти из полноэкранного режима",
     "toolbar.developer": "Разработчик",
 
+    // The Developer dialog
+    "developer.performanceCounter": "Показать счётчик производительности",
+    "developer.performanceCounterDescription":
+        "Показывает в углу области просмотра время открытия и перерисовки (и примерное число кадров в секунду).",
+    "developer.repaintArea": "Показать область перерисовки",
+    "developer.repaintAreaDescription": "Обводит часть холста, которую последний кадр действительно перерисовал.",
+
     // The people button: the collaboration the document is in
     "collaboration.label": "Совместное редактирование",
     "collaboration.paused": "Совместное редактирование приостановлено",
@@ -446,6 +453,7 @@ export const ru: Messages = {
     "layers.locked": "Заблокирован",
     "layers.hide": "Скрыть слой",
     "layers.show": "Показать слой",
+    "layers.nested": "Слои в «{layer}»",
 
     // Right panel
     "rightPanel.search": "Поиск",
@@ -457,6 +465,10 @@ export const ru: Messages = {
     "rightPanel.close": "Закрыть панель",
     "revisions.count": "Исправления: {count}",
     "revisions.none": "Нет записанных исправлений",
+    "revisions.group.one": "{group}, {count} исправление",
+    "revisions.group.few": "{group}, {count} исправления",
+    "revisions.group.many": "{group}, {count} исправлений",
+    "revisions.group.other": "{group}, {count} исправления",
     "revisions.insertion": "Вставлено",
     "revisions.deletion": "Удалено",
     "revisions.move": "Перемещено",
@@ -559,6 +571,10 @@ export const ru: Messages = {
     "comments.new": "Новый комментарий",
     "comments.empty": "В этом документе нет комментариев",
     "comments.loading": "Загрузка комментариев…",
+    "comments.group.one": "{group}, {count} комментарий",
+    "comments.group.few": "{group}, {count} комментария",
+    "comments.group.many": "{group}, {count} комментариев",
+    "comments.group.other": "{group}, {count} комментария",
 
     // A comment thread
     "comment.label": "Комментарий",

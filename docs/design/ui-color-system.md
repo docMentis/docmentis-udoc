@@ -105,8 +105,9 @@ brands the UI by setting this pair.
 | `inverse-on-surface` | `#f2f2f2` | `#1f1f1f` | Text and icons on it                                                              |
 
 Tooltips are not inverse. A tooltip is the topmost floating plane, so it takes
-`surface-container-highest` with an `outline-variant` frame and a shadow. The
-tooltips today are OS-drawn `title` attributes.
+`surface-container-highest` with an `outline-variant` frame and a shadow. We draw
+the one of the button with the focus (`focus-tooltip.ts`). Under the pointer the
+browser draws its own, from the `title`.
 
 ### Utility
 

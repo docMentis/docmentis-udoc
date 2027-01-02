@@ -388,6 +388,7 @@ function flyoutRow(flyouts: Flyouts, icon: string, text: string, fill: (panel: H
 function divider(): HTMLElement {
     const el = document.createElement("div");
     el.className = "udoc-paintpanel__divider";
+    el.setAttribute("role", "separator");
     return el;
 }
 

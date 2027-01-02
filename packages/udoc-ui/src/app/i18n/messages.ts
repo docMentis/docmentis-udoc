@@ -78,6 +78,16 @@ export interface Messages {
     /** Developer */
     "toolbar.developer": string;
 
+    // The Developer dialog
+    /** Show Performance Counter */
+    "developer.performanceCounter": string;
+    /** Overlay open / repaint timings (and rough fps) in the corner of the viewport. */
+    "developer.performanceCounterDescription": string;
+    /** Show Repaint Area */
+    "developer.repaintArea": string;
+    /** Outline the part of the canvas the latest frame actually repainted — the engine's dirty rect. */
+    "developer.repaintAreaDescription": string;
+
     // The people button: the collaboration the document is in
     /** Co-editing */
     "collaboration.label": string;
@@ -872,6 +882,8 @@ export interface Messages {
     "layers.hide": string;
     /** Show Layer */
     "layers.show": string;
+    /** Layers in {layer} */
+    "layers.nested": string;
 
     // Right panel
     /** Search */
@@ -894,6 +906,14 @@ export interface Messages {
     "revisions.count": string;
     /** No tracked changes */
     "revisions.none": string;
+    "revisions.group.zero"?: string;
+    /** {group}, {count} change */
+    "revisions.group.one"?: string;
+    "revisions.group.two"?: string;
+    "revisions.group.few"?: string;
+    "revisions.group.many"?: string;
+    /** {group}, {count} changes */
+    "revisions.group.other": string;
     /** Inserted */
     "revisions.insertion": string;
     /** Deleted */
@@ -1096,6 +1116,14 @@ export interface Messages {
     "comments.empty": string;
     /** Loading comments… */
     "comments.loading": string;
+    "comments.group.zero"?: string;
+    /** {group}, {count} comment */
+    "comments.group.one"?: string;
+    "comments.group.two"?: string;
+    "comments.group.few"?: string;
+    "comments.group.many"?: string;
+    /** {group}, {count} comments */
+    "comments.group.other": string;
 
     // A comment thread
     /** Comment */

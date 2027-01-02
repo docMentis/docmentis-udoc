@@ -170,6 +170,15 @@ export function createMenuItem(opts: {
     return item;
 }
 
+/** The divider between two groups of a menu's rows, marked as one, so that a screen reader
+ *  tells them apart too. */
+export function createMenuDivider(): HTMLElement {
+    const divider = document.createElement("div");
+    divider.className = "udoc-menu__divider";
+    divider.setAttribute("role", "separator");
+    return divider;
+}
+
 /**
  * Go from the option `from` of an open list to the option `to`, null for none, while
  * `field` keeps the focus: a screen reader takes `to` for what has it. By a key, `to` has

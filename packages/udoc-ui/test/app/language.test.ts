@@ -47,6 +47,6 @@ test("each root names the words' language, and what isn't translated says it is 
     const source = (path: string): string => readFileSync(join(APP, path), "utf8");
     for (const path of ["shell.ts", "components/LoadingOverlay.ts", "components/SlideShow.ts"])
         assert.match(source(path), /\.lang = i18n\.wordsLanguage\b/, path);
-    for (const name of ["DeveloperOptionsModal", "PerfHud", "FormulaBar", "SheetTabs"])
+    for (const name of ["PerfHud", "FormulaBar", "SheetTabs"])
         assert.match(source(`components/${name}.ts`), /\.lang = "en"/, name);
 });

@@ -46,6 +46,9 @@ or `listbox`, so a new menu has them by being one.
 - **Every item says what it is.** `createMenuItem` makes a `menuitem` unless told another
   role, and one marked as chosen is a `menuitemradio` or a `menuitemcheckbox`, as the look
   alone tells a screen reader nothing.
+- **A divider in a menu is a row of its own** (`createMenuDivider`, or `separatorBefore` in a
+  list of items), with the role `separator`: a border on the item after it would be seen and not
+  heard. A listbox can't hold one.
 
 The select and the font and size fields have `ownKeys`, as their field keeps the focus.
 
@@ -142,6 +145,11 @@ under "Keyboard focus indicators" in `styles.ts` give one to every control, and
   while a control has it.
 - **What shows only under the pointer shows with the focus too**, as the buttons beside a
   page do.
+- **A button shows its tooltip** once the focus has rested on it for a moment, where the ring
+  shows (`focus-tooltip.ts`), as most browsers show a `title` to the pointer alone. It says
+  what the button's own words don't: the name of one with only an icon, or a shortcut. It is
+  under the button, where a menu would hang, or beside one in a column, and any key or press
+  takes it away. A button gets one by having a `title`, as `nameButton` gives it.
 - **`:has()` stands in a rule of its own.** The oldest browsers we support don't know it, and
   drop the whole rule it is in.
 
@@ -189,8 +197,8 @@ root under the loading screen and the presenter view's window.
 - **It is the locale asked for, or English where English stands in** for a language we don't
   ship (`i18n/language.ts`). With a host's `translations` over that English we can't tell
   which it is, so the root names none and the page's holds.
-- **What we don't translate says it is English**: the Developer dialog, the performance
-  counter, and the engine's message where it is shown as it is, as under the formula bar.
+- **What we don't translate says it is English**: the performance counter, and the engine's
+  message where it is shown as it is, as under the formula bar.
 - **A comment's date names the locale**, as `Intl` writes it in that even where the words are
   English.
 - **The document's own words name no language**, such as a comment or a sheet's name, nor do

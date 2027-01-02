@@ -129,11 +129,13 @@ export function createRevisionsPanel(i18n: I18n, callbacks: RevisionsPanelCallba
         header.className = "udoc-revisions-panel__page-header";
         header.innerHTML = ICON_CHEVRON_DOWN;
         const label = document.createElement("span");
-        label.textContent = i18n.t("comments.page", { page: page + 1 });
+        const name = i18n.t("comments.page", { page: page + 1 });
+        label.textContent = name;
         const counted = document.createElement("span");
         counted.className = "udoc-revisions-panel__count";
         counted.textContent = String(count);
         header.append(label, counted);
+        header.setAttribute("aria-label", i18n.plural("revisions.group", count, { group: name }));
         header.setAttribute("aria-expanded", String(!collapsed.has(page)));
         header.addEventListener("click", () => {
             if (collapsed.has(page)) collapsed.delete(page);

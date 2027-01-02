@@ -20,6 +20,7 @@ import {
     buildPaintPanel,
     commandContext,
     createDropdownButton,
+    createMenuDivider,
     displayToActivePaint,
     ICON_DELETE,
     ICON_PALETTE,
@@ -906,10 +907,9 @@ function animationTimingControl(env: RibbonControlEnv, tools: EditTools): Ribbon
     };
     const starts = document.createElement("div");
     const duration = field(ICON_DURATION, "animationTiming.duration", ANIMATION_DURATION);
-    duration.el.classList.add("udoc-toolbar__menu-item--divider");
     const delay = field(ICON_ANIMATION_DELAY, "animationTiming.delay", ANIMATION_DELAY);
     const more = document.createElement("div");
-    dd.menu.append(starts, duration.el, delay.el, more);
+    dd.menu.append(starts, createMenuDivider(), duration.el, delay.el, more);
 
     const fill = (el: HTMLElement, rows: readonly MenuItem<MessageKey>[]): void =>
         buildMenuInto(el, rows, {

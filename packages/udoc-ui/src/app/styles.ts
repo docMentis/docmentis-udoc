@@ -1863,7 +1863,7 @@ export const uiStyles = css`
         cursor: default;
     }
     /* Arrange / Align menu items — live in the shared .udoc-menu panel, but extend
-   the standard item with a divider and a trailing on/off switch for checkable
+   the standard item with a trailing on/off switch for checkable
    rows, so keep their own base rules (token-driven, matching .udoc-menu__item). */
     .udoc-ui-root .udoc-toolbar__menu-item {
         display: flex;
@@ -2144,10 +2144,12 @@ export const uiStyles = css`
     .udoc-ui-root .udoc-right-panel__title {
         flex: 1;
         min-width: 0;
+        margin: 0;
         overflow: hidden;
         text-overflow: ellipsis;
         padding: 0 var(--udoc-btn-pad-x);
         font-size: var(--udoc-btn-font);
+        font-weight: inherit;
         color: var(--udoc-color-on-surface);
     }
 
@@ -2330,6 +2332,25 @@ export const uiStyles = css`
 
     .udoc-ui-root :focus:not(:focus-visible) {
         outline: none;
+    }
+
+    /* The tooltip of the button with the focus (focus-tooltip.ts), over all else. */
+    .udoc-ui-root .udoc-tooltip {
+        position: absolute;
+        z-index: 1100;
+        box-sizing: border-box;
+        max-width: 260px;
+        padding: 4px 8px;
+        background: var(--udoc-color-surface-container-highest);
+        border: 1px solid var(--udoc-color-outline-variant);
+        border-radius: 4px;
+        box-shadow: var(--udoc-elevation-3);
+        color: var(--udoc-color-on-surface);
+        font-size: 12px;
+        line-height: 1.35;
+        white-space: pre-line;
+        overflow-wrap: anywhere;
+        pointer-events: none;
     }
 
     /* A field that is typed in has its ring over its border, and so has a select, as the rows
@@ -4722,11 +4743,10 @@ export const uiStyles = css`
     .udoc-ui-root .udoc-toolbar__menu-item:disabled .udoc-toolbar__menu-icon,
     .udoc-ui-root .udoc-toolbar__menu-item:disabled .udoc-toolbar__menu-caret {
     }
-    /* A divider above the item: separates the z-order moves from grouping. */
-    .udoc-ui-root .udoc-toolbar__menu-item--divider {
-        margin-top: 5px;
+    /* Between two groups of a menu's rows. */
+    .udoc-ui-root .udoc-menu__divider {
+        margin: 5px 0 1px;
         border-top: 1px solid var(--udoc-color-outline-variant);
-        padding-top: 9px;
     }
     /* The current member of an exclusive set (the alignment / line spacing the
    selection holds) takes the shared selected fill above; the icon column sets
@@ -4804,7 +4824,8 @@ export const uiStyles = css`
         font-size: var(--udoc-btn-font);
         white-space: nowrap;
     }
-    .udoc-ui-root .udoc-toolbar__menu-row.udoc-toolbar__menu-item--divider {
+    .udoc-ui-root .udoc-menu__divider:not([hidden]) + .udoc-toolbar__menu-row {
+        margin-top: -1px;
         padding-top: 6px;
     }
     .udoc-ui-root .udoc-toolbar__menu-row > :is(.udoc-segment, .udoc-btn-group) {

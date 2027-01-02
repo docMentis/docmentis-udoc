@@ -43,6 +43,13 @@ export const ar: Messages = {
     "toolbar.exitFullscreen": "الخروج من ملء الشاشة",
     "toolbar.developer": "المطور",
 
+    // The Developer dialog
+    "developer.performanceCounter": "إظهار عداد الأداء",
+    "developer.performanceCounterDescription":
+        "عرض أوقات الفتح وإعادة الرسم (وعدد الإطارات التقريبي في الثانية) في زاوية منطقة العرض.",
+    "developer.repaintArea": "إظهار منطقة إعادة الرسم",
+    "developer.repaintAreaDescription": "إحاطة الجزء الذي أعاد الإطار الأخير رسمه فعليًا بخط.",
+
     // The people button: the collaboration the document is in
     "collaboration.label": "التحرير المشترك",
     "collaboration.paused": "التحرير المشترك متوقف مؤقتًا",
@@ -444,6 +451,7 @@ export const ar: Messages = {
     "layers.locked": "مؤمّنة",
     "layers.hide": "إخفاء الطبقة",
     "layers.show": "إظهار الطبقة",
+    "layers.nested": "الطبقات داخل {layer}",
 
     // Right panel
     "rightPanel.search": "بحث",
@@ -455,6 +463,11 @@ export const ar: Messages = {
     "rightPanel.close": "إغلاق اللوحة",
     "revisions.count": "التغييرات: {count}",
     "revisions.none": "لا توجد تغييرات متعقبة",
+    "revisions.group.one": "{group}، تغيير واحد",
+    "revisions.group.two": "{group}، تغييران",
+    "revisions.group.few": "{group}، {count} تغييرات",
+    "revisions.group.many": "{group}، {count} تغييرًا",
+    "revisions.group.other": "{group}، {count} تغيير",
     "revisions.insertion": "مُدرج",
     "revisions.deletion": "محذوف",
     "revisions.move": "منقول",
@@ -564,6 +577,11 @@ export const ar: Messages = {
     "comments.new": "تعليق جديد",
     "comments.empty": "لا توجد تعليقات في هذا المستند",
     "comments.loading": "جارٍ تحميل التعليقات…",
+    "comments.group.one": "{group}، تعليق واحد",
+    "comments.group.two": "{group}، تعليقان",
+    "comments.group.few": "{group}، {count} تعليقات",
+    "comments.group.many": "{group}، {count} تعليقًا",
+    "comments.group.other": "{group}، {count} تعليق",
 
     // A comment thread
     "comment.label": "تعليق",

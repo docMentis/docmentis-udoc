@@ -109,7 +109,7 @@ export function createLayersPanel(i18n: I18n) {
             const toggle = document.createElement("button");
             toggle.className = "udoc-layers-item__toggle udoc-layers-item__toggle--expanded";
             toggle.type = "button";
-            toggle.setAttribute("aria-label", label);
+            toggle.setAttribute("aria-label", i18n.t("layers.nested", { layer: label }));
             toggle.setAttribute("aria-expanded", "true");
             toggle.innerHTML = ICON_CHEVRON_RIGHT;
             const list = childList;
@@ -148,6 +148,8 @@ export function createLayersPanel(i18n: I18n) {
             header.classList.add("udoc-layers-item__header--locked");
             const lock = document.createElement("span");
             lock.className = "udoc-layers-item__lock";
+            lock.setAttribute("role", "img");
+            lock.setAttribute("aria-label", i18n.t("layers.locked"));
             lock.title = i18n.t("layers.locked");
             lock.innerHTML = ICON_LOCK;
             header.appendChild(lock);

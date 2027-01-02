@@ -43,6 +43,13 @@ export const es: Messages = {
     "toolbar.exitFullscreen": "Salir de pantalla completa",
     "toolbar.developer": "Desarrollador",
 
+    // The Developer dialog
+    "developer.performanceCounter": "Mostrar contador de rendimiento",
+    "developer.performanceCounterDescription":
+        "Muestra en la esquina de la vista los tiempos de apertura y redibujado (y los fps aproximados).",
+    "developer.repaintArea": "Mostrar área redibujada",
+    "developer.repaintAreaDescription": "Delimita la parte del lienzo que el último fotograma ha redibujado realmente.",
+
     // The people button: the collaboration the document is in
     "collaboration.label": "Coedición",
     "collaboration.paused": "Coedición en pausa",
@@ -446,6 +453,7 @@ export const es: Messages = {
     "layers.locked": "Bloqueada",
     "layers.hide": "Ocultar capa",
     "layers.show": "Mostrar capa",
+    "layers.nested": "Capas en {layer}",
 
     // Right panel
     "rightPanel.search": "Búsqueda",
@@ -457,6 +465,9 @@ export const es: Messages = {
     "rightPanel.close": "Cerrar panel",
     "revisions.count": "Cambios: {count}",
     "revisions.none": "No hay cambios con seguimiento",
+    "revisions.group.one": "{group}, {count} cambio",
+    "revisions.group.many": "{group}, {count} de cambios",
+    "revisions.group.other": "{group}, {count} cambios",
     "revisions.insertion": "Insertado",
     "revisions.deletion": "Eliminado",
     "revisions.move": "Movido",
@@ -553,6 +564,9 @@ export const es: Messages = {
     "comments.new": "Nuevo comentario",
     "comments.empty": "No hay comentarios en este documento",
     "comments.loading": "Cargando comentarios…",
+    "comments.group.one": "{group}, {count} comentario",
+    "comments.group.many": "{group}, {count} de comentarios",
+    "comments.group.other": "{group}, {count} comentarios",
 
     // A comment thread
     "comment.label": "Comentario",

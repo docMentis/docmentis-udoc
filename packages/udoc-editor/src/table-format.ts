@@ -14,6 +14,7 @@ import {
     applyPaintBar,
     buildPaintPanel,
     createDropdownButton,
+    createMenuDivider,
     createMenuItem,
     createSplitButton,
     deleteTable as deleteWholeTable,
@@ -336,8 +337,7 @@ export function borderControl(
             split.menu.append(row(choice.icon, choice.label, () => lay(choice.edges, state.pen)));
         }
         const none = row(ICON_BORDER_NONE, "table.borderNone", () => lay("allAndDiagonals", null));
-        none.classList.add("udoc-toolbar__menu-item--divider");
-        split.menu.append(none);
+        split.menu.append(createMenuDivider(), none);
     }
 
     return {

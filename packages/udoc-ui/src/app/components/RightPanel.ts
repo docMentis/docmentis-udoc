@@ -68,7 +68,7 @@ export function createRightPanel(
 
     const header = document.createElement("div");
     header.className = "udoc-right-panel__header";
-    const title = document.createElement("span");
+    const title = document.createElement("h2");
     title.className = "udoc-right-panel__title";
     // What acts on the tab shown, which its panel gives: the Data tab's.
     const tabActions = document.createElement("div");

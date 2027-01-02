@@ -87,6 +87,8 @@ import { createRightPanel } from "./components/RightPanel.js";
 import { createTether } from "./components/Tether.js";
 import { applyPoint, boxCorners } from "./components/affine.js";
 import { createAnnouncer } from "./announcer.js";
+import { createFocusTooltip } from "./focus-tooltip.js";
+import { placeTooltip } from "./components/placement.js";
 import type { SearchMatchAction } from "./components/SearchPanel.js";
 import { createStatusBar } from "./components/StatusBar.js";
 import { createSheetTabs } from "./components/SheetTabs.js";
@@ -890,6 +892,7 @@ export function mountUIShell(
             (change === "sheet" && document.activeElement?.matches(".udoc-sheet-tab") === true),
     });
     layout.append(announcer.el);
+    const focusTooltip = createFocusTooltip(layout, placeTooltip);
 
     // What covers the document area while a document opens: the wordmark and
     // how far the open has got. The body only — the toolbar, ribbon and status
@@ -5746,6 +5749,7 @@ export function mountUIShell(
         busyModal.destroy();
         loadingOverlay.destroy();
         announcer.destroy();
+        focusTooltip.destroy();
         passwordModal.destroy();
         delimiterModal.destroy();
         signaturesModal.destroy();

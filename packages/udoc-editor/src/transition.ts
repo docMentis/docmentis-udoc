@@ -2,7 +2,7 @@
 // slide show arrives at a slide by, and Transition Options, how the one picked
 // plays and what moves the show past the slide. They act on the slides Layout
 // does, and show the first one's.
-import { buildMenuInto, commandContext, createDropdownButton } from "@docmentis/udoc-ui/internal";
+import { buildMenuInto, commandContext, createDropdownButton, createMenuDivider } from "@docmentis/udoc-ui/internal";
 import type {
     CommandContext,
     CommandDef,
@@ -154,7 +154,7 @@ function transitionOptionsControl(env: RibbonControlEnv, tools: EditTools): Ribb
         patch({ advanceOnClick: on });
     });
     onClick.setAttribute("role", "menuitemcheckbox");
-    onClick.classList.add("udoc-toolbar__menu-item--checkable", "udoc-toolbar__menu-item--divider");
+    onClick.classList.add("udoc-toolbar__menu-item--checkable");
     const track = document.createElement("span");
     track.className = "udoc-toolbar__menu-switch";
     track.setAttribute("aria-hidden", "true");
@@ -190,8 +190,18 @@ function transitionOptionsControl(env: RibbonControlEnv, tools: EditTools): Ribb
         dd.controller.close();
         void applyToAllSlides(host);
     });
-    applyToAll.classList.add("udoc-toolbar__menu-item--divider");
-    dd.menu.append(effect, duration.el, onClick, after.el, applyToAll);
+    /** Under the effect's rows, where it has any. */
+    const effectDivider = createMenuDivider();
+    dd.menu.append(
+        effect,
+        effectDivider,
+        duration.el,
+        createMenuDivider(),
+        onClick,
+        after.el,
+        createMenuDivider(),
+        applyToAll,
+    );
 
     /** A row for each way the transition `shown` can play, where there is more than
      *  one. */
@@ -219,7 +229,7 @@ function transitionOptionsControl(env: RibbonControlEnv, tools: EditTools): Ribb
         if (opening || key !== listed) {
             listed = key;
             const rows = effectRows(shown);
-            duration.el.classList.toggle("udoc-toolbar__menu-item--divider", rows.length > 0);
+            effectDivider.hidden = rows.length === 0;
             buildMenuInto(effect, rows, {
                 i18n,
                 context: () => commandContext(env.store.getState()),

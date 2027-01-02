@@ -534,6 +534,14 @@ function createEntry(i18n: I18n, callbacks: CommentThreadCallbacks, layOut: () =
         const kindLabel = subtype ? i18n.t(subtype.label) : "";
         if (!subtype?.icon) kind.textContent = kindLabel;
         kind.title = kindLabel;
+        // An icon is read by its name, as the word is that stands for none.
+        if (subtype?.icon) {
+            kind.setAttribute("role", "img");
+            kind.setAttribute("aria-label", kindLabel);
+        } else {
+            kind.removeAttribute("role");
+            kind.removeAttribute("aria-label");
+        }
         author.textContent = comment.author;
         showDate(date, parseDateTime(comment.created ?? ""), i18n.locale);
         // The thread's settled status, at its head; a PDF comment has none.

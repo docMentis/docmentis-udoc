@@ -43,6 +43,13 @@ export const ptBR: Messages = {
     "toolbar.exitFullscreen": "Sair da Tela Inteira",
     "toolbar.developer": "Desenvolvedor",
 
+    // The Developer dialog
+    "developer.performanceCounter": "Mostrar Contador de Desempenho",
+    "developer.performanceCounterDescription":
+        "Mostra no canto da área de visualização os tempos de abertura e de redesenho (e os fps aproximados).",
+    "developer.repaintArea": "Mostrar Área Redesenhada",
+    "developer.repaintAreaDescription": "Contorna a parte da tela que o último quadro realmente redesenhou.",
+
     // The people button: the collaboration the document is in
     "collaboration.label": "Coedição",
     "collaboration.paused": "Coedição Pausada",
@@ -446,6 +453,7 @@ export const ptBR: Messages = {
     "layers.locked": "Bloqueada",
     "layers.hide": "Ocultar Camada",
     "layers.show": "Mostrar Camada",
+    "layers.nested": "Camadas em {layer}",
 
     // Right panel
     "rightPanel.search": "Pesquisar",
@@ -457,6 +465,9 @@ export const ptBR: Messages = {
     "rightPanel.close": "Fechar Painel",
     "revisions.count": "Alterações: {count}",
     "revisions.none": "Nenhuma alteração controlada",
+    "revisions.group.one": "{group}, {count} alteração",
+    "revisions.group.many": "{group}, {count} de alterações",
+    "revisions.group.other": "{group}, {count} alterações",
     "revisions.insertion": "Inserido",
     "revisions.deletion": "Excluído",
     "revisions.move": "Movido",
@@ -553,6 +564,9 @@ export const ptBR: Messages = {
     "comments.new": "Novo comentário",
     "comments.empty": "Nenhum comentário neste documento",
     "comments.loading": "Carregando comentários…",
+    "comments.group.one": "{group}, {count} comentário",
+    "comments.group.many": "{group}, {count} de comentários",
+    "comments.group.other": "{group}, {count} comentários",
 
     // A comment thread
     "comment.label": "Comentário",

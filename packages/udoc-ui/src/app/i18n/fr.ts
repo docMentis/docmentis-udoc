@@ -43,6 +43,13 @@ export const fr: Messages = {
     "toolbar.exitFullscreen": "Quitter le plein écran",
     "toolbar.developer": "Développeur",
 
+    // The Developer dialog
+    "developer.performanceCounter": "Afficher le compteur de performances",
+    "developer.performanceCounterDescription":
+        "Affiche dans le coin de la vue les temps d’ouverture et de redessin (et les ips approximatives).",
+    "developer.repaintArea": "Afficher la zone redessinée",
+    "developer.repaintAreaDescription": "Encadre la partie du canevas que la dernière image a réellement redessinée.",
+
     // The people button: the collaboration the document is in
     "collaboration.label": "Coédition",
     "collaboration.paused": "Coédition en pause",
@@ -446,6 +453,7 @@ export const fr: Messages = {
     "layers.locked": "Verrouillé",
     "layers.hide": "Masquer le calque",
     "layers.show": "Afficher le calque",
+    "layers.nested": "Calques dans {layer}",
 
     // Right panel
     "rightPanel.search": "Rechercher",
@@ -457,6 +465,9 @@ export const fr: Messages = {
     "rightPanel.close": "Fermer le panneau",
     "revisions.count": "Modifications : {count}",
     "revisions.none": "Aucune modification suivie",
+    "revisions.group.one": "{group}, {count} modification",
+    "revisions.group.many": "{group}, {count} de modifications",
+    "revisions.group.other": "{group}, {count} modifications",
     "revisions.insertion": "Inséré",
     "revisions.deletion": "Supprimé",
     "revisions.move": "Déplacé",
@@ -553,6 +564,9 @@ export const fr: Messages = {
     "comments.new": "Nouveau commentaire",
     "comments.empty": "Aucun commentaire dans ce document",
     "comments.loading": "Chargement des commentaires…",
+    "comments.group.one": "{group}, {count} commentaire",
+    "comments.group.many": "{group}, {count} de commentaires",
+    "comments.group.other": "{group}, {count} commentaires",
 
     // A comment thread
     "comment.label": "Commentaire",

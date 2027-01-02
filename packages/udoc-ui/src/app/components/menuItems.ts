@@ -16,7 +16,7 @@ import type { CommandContext, MenuAction, MenuField, MenuItem, RibbonControlEnv 
 import type { Message } from "../i18n/index.js";
 import type { I18n } from "../i18n/index.js";
 import { ICON_CHEVRON_RIGHT } from "../icons.js";
-import { checkSegment, createButton, setLabel } from "./controls.js";
+import { checkSegment, createButton, createMenuDivider, setLabel } from "./controls.js";
 import { createFlyouts } from "./flyouts.js";
 import { createStepper } from "./Stepper.js";
 
@@ -89,6 +89,7 @@ export function buildMenuInto(panel: HTMLElement, items: readonly MenuItem<strin
 
     for (const { item, divider } of shown) {
         const enabled = item.enabledWhen(ctx);
+        if (divider) panel.appendChild(createMenuDivider());
 
         // --- Submenu or panel row: a labeled parent that opens a fly-out. ---
         if (item.submenu || item.panel) {
@@ -99,7 +100,6 @@ export function buildMenuInto(panel: HTMLElement, items: readonly MenuItem<strin
             row.setAttribute("aria-haspopup", "menu");
             row.setAttribute("aria-expanded", "false");
             row.disabled = !enabled;
-            if (divider) row.classList.add("udoc-toolbar__menu-item--divider");
             // A set split over fly-outs marks the one its current value is in.
             if (item.activeWhen?.(ctx)) {
                 row.classList.add("udoc-toolbar__menu-item--selected");
@@ -128,7 +128,6 @@ export function buildMenuInto(panel: HTMLElement, items: readonly MenuItem<strin
             });
             fields.push(sync);
             row.insertAdjacentHTML("afterbegin", icon(item));
-            if (divider) row.classList.add("udoc-toolbar__menu-item--divider");
             row.classList.toggle("udoc-toolbar__menu-row--disabled", !enabled);
             row.querySelector("input")!.disabled = !enabled;
             row.addEventListener("mouseenter", flyouts.close);
@@ -142,7 +141,6 @@ export function buildMenuInto(panel: HTMLElement, items: readonly MenuItem<strin
             row.className = "udoc-toolbar__menu-row";
             row.setAttribute("role", "group");
             row.setAttribute("aria-label", label(item));
-            if (divider) row.classList.add("udoc-toolbar__menu-item--divider");
             row.classList.toggle("udoc-toolbar__menu-row--disabled", !enabled);
             face(row, item);
             // A setting's choices are one segment button; actions, a group of buttons.
@@ -177,7 +175,6 @@ export function buildMenuInto(panel: HTMLElement, items: readonly MenuItem<strin
         btn.setAttribute("role", item.checked ? "menuitemcheckbox" : item.activeWhen ? "menuitemradio" : "menuitem");
         // A disabled button is inert, so the click can't fire for it.
         btn.disabled = !enabled;
-        if (divider) btn.classList.add("udoc-toolbar__menu-item--divider");
         // A checkable item (the Align reference toggle) carries a trailing on/off
         // switch — visibly stateful in either position — and reports its state to
         // a11y.

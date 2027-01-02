@@ -44,6 +44,14 @@ export const en: Messages = {
     "toolbar.exitFullscreen": "Exit Fullscreen",
     "toolbar.developer": "Developer",
 
+    // The Developer dialog
+    "developer.performanceCounter": "Show Performance Counter",
+    "developer.performanceCounterDescription":
+        "Overlay open / repaint timings (and rough fps) in the corner of the viewport.",
+    "developer.repaintArea": "Show Repaint Area",
+    "developer.repaintAreaDescription":
+        "Outline the part of the canvas the latest frame actually repainted — the engine's dirty rect.",
+
     // The people button: the collaboration the document is in
     "collaboration.label": "Co-editing",
     "collaboration.paused": "Co-editing Paused",
@@ -447,6 +455,7 @@ export const en: Messages = {
     "layers.locked": "Locked",
     "layers.hide": "Hide Layer",
     "layers.show": "Show Layer",
+    "layers.nested": "Layers in {layer}",
 
     // Right panel
     "rightPanel.search": "Search",
@@ -458,6 +467,8 @@ export const en: Messages = {
     "rightPanel.close": "Close Panel",
     "revisions.count": "Changes: {count}",
     "revisions.none": "No tracked changes",
+    "revisions.group.one": "{group}, {count} change",
+    "revisions.group.other": "{group}, {count} changes",
     "revisions.insertion": "Inserted",
     "revisions.deletion": "Deleted",
     "revisions.move": "Moved",
@@ -552,6 +563,8 @@ export const en: Messages = {
     "comments.new": "New Comment",
     "comments.empty": "No comments in this document",
     "comments.loading": "Loading comments…",
+    "comments.group.one": "{group}, {count} comment",
+    "comments.group.other": "{group}, {count} comments",
 
     // A comment thread
     "comment.label": "Comment",

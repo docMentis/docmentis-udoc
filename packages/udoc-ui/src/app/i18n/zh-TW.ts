@@ -43,6 +43,12 @@ export const zhTW: Messages = {
     "toolbar.exitFullscreen": "結束全螢幕",
     "toolbar.developer": "開發人員",
 
+    // The Developer dialog
+    "developer.performanceCounter": "顯示效能計數器",
+    "developer.performanceCounterDescription": "在檢視區域一角顯示開啟與重繪的耗時（以及大約的影格率）。",
+    "developer.repaintArea": "顯示重繪區域",
+    "developer.repaintAreaDescription": "框出最新影格實際重繪的部分。",
+
     // The people button: the collaboration the document is in
     "collaboration.label": "共同編輯",
     "collaboration.paused": "共同編輯已暫停",
@@ -444,6 +450,7 @@ export const zhTW: Messages = {
     "layers.locked": "已鎖定",
     "layers.hide": "隱藏圖層",
     "layers.show": "顯示圖層",
+    "layers.nested": "「{layer}」中的圖層",
 
     // Right panel
     "rightPanel.search": "搜尋",
@@ -455,6 +462,7 @@ export const zhTW: Messages = {
     "rightPanel.close": "關閉面板",
     "revisions.count": "修訂：{count}",
     "revisions.none": "沒有修訂",
+    "revisions.group.other": "{group}，{count} 處修訂",
     "revisions.insertion": "插入",
     "revisions.deletion": "刪除",
     "revisions.move": "移動",
@@ -545,6 +553,7 @@ export const zhTW: Messages = {
     "comments.new": "新增註解",
     "comments.empty": "此文件沒有註解",
     "comments.loading": "正在載入註解…",
+    "comments.group.other": "{group}，{count} 則註解",
 
     // A comment thread
     "comment.label": "註解",

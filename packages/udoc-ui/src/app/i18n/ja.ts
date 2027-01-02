@@ -43,6 +43,13 @@ export const ja: Messages = {
     "toolbar.exitFullscreen": "全画面表示を終了",
     "toolbar.developer": "開発",
 
+    // The Developer dialog
+    "developer.performanceCounter": "パフォーマンスカウンターを表示",
+    "developer.performanceCounterDescription":
+        "表示領域の隅に、開く時間と再描画の時間 (およびおおよその fps) を表示します。",
+    "developer.repaintArea": "再描画領域を表示",
+    "developer.repaintAreaDescription": "最新のフレームで実際に再描画された部分を枠で囲みます。",
+
     // The people button: the collaboration the document is in
     "collaboration.label": "共同編集",
     "collaboration.paused": "共同編集を一時停止中",
@@ -446,6 +453,7 @@ export const ja: Messages = {
     "layers.locked": "ロック済み",
     "layers.hide": "レイヤーを非表示",
     "layers.show": "レイヤーを表示",
+    "layers.nested": "{layer} 内のレイヤー",
 
     // Right panel
     "rightPanel.search": "検索",
@@ -457,6 +465,7 @@ export const ja: Messages = {
     "rightPanel.close": "パネルを閉じる",
     "revisions.count": "変更: {count}",
     "revisions.none": "変更履歴はありません",
+    "revisions.group.other": "{group}、変更{count}件",
     "revisions.insertion": "挿入",
     "revisions.deletion": "削除",
     "revisions.move": "移動",
@@ -547,6 +556,7 @@ export const ja: Messages = {
     "comments.new": "新しいコメント",
     "comments.empty": "この文書にコメントはありません",
     "comments.loading": "コメントを読み込み中…",
+    "comments.group.other": "{group}、コメント{count}件",
 
     // A comment thread
     "comment.label": "コメント",

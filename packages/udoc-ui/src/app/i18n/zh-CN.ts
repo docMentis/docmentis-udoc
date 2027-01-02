@@ -43,6 +43,12 @@ export const zhCN: Messages = {
     "toolbar.exitFullscreen": "退出全屏",
     "toolbar.developer": "开发工具",
 
+    // The Developer dialog
+    "developer.performanceCounter": "显示性能计数器",
+    "developer.performanceCounterDescription": "在视图一角显示打开和重绘的耗时（以及大致帧率）。",
+    "developer.repaintArea": "显示重绘区域",
+    "developer.repaintAreaDescription": "框出最新一帧实际重绘的部分。",
+
     // The people button: the collaboration the document is in
     "collaboration.label": "协同编辑",
     "collaboration.paused": "协同编辑已暂停",
@@ -444,6 +450,7 @@ export const zhCN: Messages = {
     "layers.locked": "已锁定",
     "layers.hide": "隐藏图层",
     "layers.show": "显示图层",
+    "layers.nested": "“{layer}”中的图层",
 
     // Right panel
     "rightPanel.search": "搜索",
@@ -455,6 +462,7 @@ export const zhCN: Messages = {
     "rightPanel.close": "关闭面板",
     "revisions.count": "修订：{count}",
     "revisions.none": "没有修订",
+    "revisions.group.other": "{group}，{count} 处修订",
     "revisions.insertion": "插入",
     "revisions.deletion": "删除",
     "revisions.move": "移动",
@@ -545,6 +553,7 @@ export const zhCN: Messages = {
     "comments.new": "新建批注",
     "comments.empty": "此文档暂无批注",
     "comments.loading": "正在加载批注…",
+    "comments.group.other": "{group}，{count} 条批注",
 
     // A comment thread
     "comment.label": "批注",

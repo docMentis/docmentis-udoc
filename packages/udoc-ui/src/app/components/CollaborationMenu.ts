@@ -5,7 +5,7 @@ import type { Action } from "../actions.js";
 import type { CollaborationStatus, UIState } from "../state.js";
 import type { I18n } from "../i18n/index.js";
 import { ICON_PAUSE, ICON_PEOPLE, ICON_RESUME, ICON_TOOL_POINTER } from "../icons.js";
-import { createDropdownButton, nameButton } from "./controls.js";
+import { createDropdownButton, createMenuDivider, nameButton } from "./controls.js";
 import { peerColor } from "./SelectionLayer.js";
 
 /** How many peers the button shows as faces before it counts the rest. */
@@ -128,8 +128,7 @@ export function createCollaborationMenu(i18n: I18n) {
         const showPeers = toggle(ICON_PEOPLE, i18n.t("collaboration.showPeerPointers"), slice.peerPointersVisible, () =>
             store.dispatch({ type: "SET_PEER_POINTERS_VISIBLE", visible: !slice.peerPointersVisible }),
         );
-        showPeers.classList.add("udoc-toolbar__menu-item--divider");
-        rows.push(showPeers);
+        rows.push(createMenuDivider(), showPeers);
         rows.push(
             toggle(ICON_TOOL_POINTER, i18n.t("collaboration.sharePointer"), slice.pointerSharing, () =>
                 store.dispatch({ type: "SET_POINTER_SHARING", enabled: !slice.pointerSharing }),

@@ -206,7 +206,7 @@ export function createToolbar(
     });
 
     const pointerModeMenu = createPointerModeMenu(i18n);
-    const devModal = createDeveloperOptionsModal();
+    const devModal = createDeveloperOptionsModal(i18n);
 
     // Undo / redo — trails the navigation group (view controls + pointer) at the
     // left zone's edge; shown only where the mode has tabs (see applyState).

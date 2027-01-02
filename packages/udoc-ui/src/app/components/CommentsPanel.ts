@@ -243,8 +243,10 @@ export function createCommentsPanel(i18n: I18n, callbacks: CommentsPanelCallback
             const folded = collapsed.has(listing.key);
             group.el.classList.toggle("udoc-comments-panel__page--collapsed", folded);
             group.header.setAttribute("aria-expanded", String(!folded));
-            group.label.textContent = labelOf(listing);
+            const label = labelOf(listing);
+            group.label.textContent = label;
             group.count.textContent = String(threads.length);
+            group.header.setAttribute("aria-label", i18n.plural("comments.group", threads.length, { group: label }));
             const children: HTMLElement[] = [group.header];
             for (const thread of threads) {
                 const card = cardFor(thread);

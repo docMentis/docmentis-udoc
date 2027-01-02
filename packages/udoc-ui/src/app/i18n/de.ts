@@ -43,6 +43,14 @@ export const de: Messages = {
     "toolbar.exitFullscreen": "Vollbild beenden",
     "toolbar.developer": "Entwickler",
 
+    // The Developer dialog
+    "developer.performanceCounter": "Leistungsanzeige einblenden",
+    "developer.performanceCounterDescription":
+        "Zeigt in der Ecke des Anzeigebereichs, wie lange Öffnen und Neuzeichnen dauern (und die ungefähren fps).",
+    "developer.repaintArea": "Neu gezeichneten Bereich anzeigen",
+    "developer.repaintAreaDescription":
+        "Umrandet den Teil der Zeichenfläche, den das letzte Bild tatsächlich neu gezeichnet hat.",
+
     // The people button: the collaboration the document is in
     "collaboration.label": "Gemeinsame Bearbeitung",
     "collaboration.paused": "Gemeinsame Bearbeitung pausiert",
@@ -446,6 +454,7 @@ export const de: Messages = {
     "layers.locked": "Gesperrt",
     "layers.hide": "Ebene ausblenden",
     "layers.show": "Ebene einblenden",
+    "layers.nested": "Ebenen in {layer}",
 
     // Right panel
     "rightPanel.search": "Suchen",
@@ -457,6 +466,8 @@ export const de: Messages = {
     "rightPanel.close": "Bereich schließen",
     "revisions.count": "Änderungen: {count}",
     "revisions.none": "Keine nachverfolgten Änderungen",
+    "revisions.group.one": "{group}, {count} Änderung",
+    "revisions.group.other": "{group}, {count} Änderungen",
     "revisions.insertion": "Eingefügt",
     "revisions.deletion": "Gelöscht",
     "revisions.move": "Verschoben",
@@ -551,6 +562,8 @@ export const de: Messages = {
     "comments.new": "Neuer Kommentar",
     "comments.empty": "Keine Kommentare in diesem Dokument",
     "comments.loading": "Kommentare werden geladen…",
+    "comments.group.one": "{group}, {count} Kommentar",
+    "comments.group.other": "{group}, {count} Kommentare",
 
     // A comment thread
     "comment.label": "Kommentar",

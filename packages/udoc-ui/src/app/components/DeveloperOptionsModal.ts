@@ -4,24 +4,25 @@ import type { Action } from "../actions.js";
 import type { DeveloperOptions, UIState } from "../state.js";
 import { ICON_CLEAR } from "../icons.js";
 import { createModalLayer } from "../modal-layer.js";
+import type { I18n, MessageKey } from "../i18n/index.js";
 
 interface OptionRow {
     key: keyof DeveloperOptions;
-    label: string;
-    description: string;
+    label: MessageKey;
+    description: MessageKey;
 }
 
 /** The toggles shown in the dialog, in display order. */
 const OPTION_ROWS: OptionRow[] = [
     {
         key: "performanceCounter",
-        label: "Show Performance Counter",
-        description: "Overlay open / repaint timings (and rough fps) in the corner of the viewport.",
+        label: "developer.performanceCounter",
+        description: "developer.performanceCounterDescription",
     },
     {
         key: "repaintArea",
-        label: "Show Repaint Area",
-        description: "Outline the part of the canvas the latest frame actually repainted — the engine's dirty rect.",
+        label: "developer.repaintArea",
+        description: "developer.repaintAreaDescription",
     },
 ];
 
@@ -35,11 +36,9 @@ const OPTION_ROWS: OptionRow[] = [
  * Session-only: nothing here is persisted. Owns no document state, so it can be
  * mounted once and opened/closed freely.
  */
-export function createDeveloperOptionsModal() {
+export function createDeveloperOptionsModal(i18n: I18n) {
     const el = document.createElement("div");
     el.className = "udoc-dev-modal";
-    // Not translated, whatever the UI's language.
-    el.lang = "en";
 
     const backdrop = document.createElement("div");
     backdrop.className = "udoc-dev-modal__backdrop";
@@ -48,18 +47,18 @@ export function createDeveloperOptionsModal() {
     dialog.className = "udoc-dev-modal__dialog";
     dialog.setAttribute("role", "dialog");
     dialog.setAttribute("aria-modal", "true");
-    dialog.setAttribute("aria-label", "Developer");
+    dialog.setAttribute("aria-label", i18n.t("toolbar.developer"));
 
     const header = document.createElement("div");
     header.className = "udoc-dev-modal__header";
     const heading = document.createElement("h2");
     heading.className = "udoc-dev-modal__heading";
-    heading.textContent = "Developer";
+    heading.textContent = i18n.t("toolbar.developer");
     const closeBtn = document.createElement("button");
     closeBtn.type = "button";
     closeBtn.className = "udoc-dev-modal__close";
-    closeBtn.setAttribute("aria-label", "Close");
-    closeBtn.title = "Close";
+    closeBtn.setAttribute("aria-label", i18n.t("common.close"));
+    closeBtn.title = i18n.t("common.close");
     closeBtn.innerHTML = ICON_CLEAR;
     header.append(heading, closeBtn);
 
@@ -84,10 +83,10 @@ export function createDeveloperOptionsModal() {
         text.className = "udoc-dev-modal__option-text";
         const label = document.createElement("div");
         label.className = "udoc-dev-modal__option-label";
-        label.textContent = row.label;
+        label.textContent = i18n.t(row.label);
         const desc = document.createElement("div");
         desc.className = "udoc-dev-modal__option-desc";
-        desc.textContent = row.description;
+        desc.textContent = i18n.t(row.description);
         text.append(label, desc);
 
         const input = document.createElement("input");
