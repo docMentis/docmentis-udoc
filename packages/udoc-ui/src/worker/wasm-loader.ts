@@ -22,7 +22,8 @@ export interface WasmCandidate {
     /** The `.wasm` binary. */
     wasmUrl: string;
     /** Where the format wasms are, beside that binary: each loaded only for a
-     *  document in a format the main wasm leaves out. */
+     *  document in a format the main wasm leaves out, or with a file in one
+     *  embedded in it. */
     formatWasms: FormatWasmLocation;
     /** Where the office-compatible fonts are, beside that binary. */
     fonts: FontLocation;

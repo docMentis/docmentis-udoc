@@ -65,8 +65,9 @@ async function handle(msg: LocalServiceRequestEnvelope): Promise<void> {
                 if (!fonts) throw new Error("local collaboration service: start before init");
                 session = await startSession(msg.config, fonts);
                 const bytes = new Uint8Array(msg.bytes);
-                // A format the main wasm leaves out opens in its format wasm.
-                await addFormatWasmFor(session, msg.format ?? bytes, (name) => formatWasmUrl(formatWasms, name));
+                // A format the main wasm leaves out opens in its format wasm, and
+                // so does the RTF embedded in a DOCX.
+                await addFormatWasmFor(session, msg.format, (name) => formatWasmUrl(formatWasms, name), bytes);
                 session.open(bytes, { format: msg.format ?? null });
                 documentPackage = session.saveToPackage();
                 reply(id, undefined);

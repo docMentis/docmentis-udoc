@@ -118,8 +118,9 @@ async function handle(request: WorkerRequest): Promise<WorkerReply> {
                     session.registerLocalFont(bytes, descriptor);
                 }
                 if (request.type === "open") {
-                    // A format the main wasm leaves out opens in its format wasm.
-                    await addFormatWasmFor(session, request.format ?? request.bytes, readFormatWasm);
+                    // A format the main wasm leaves out opens in its format wasm,
+                    // and so does the RTF embedded in a DOCX.
+                    await addFormatWasmFor(session, request.format, readFormatWasm, request.bytes);
                     session.open(request.bytes, {
                         format: request.format ?? null,
                         delimiter: request.delimiter ?? null,

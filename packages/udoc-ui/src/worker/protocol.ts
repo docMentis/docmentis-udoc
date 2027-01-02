@@ -138,7 +138,8 @@ export interface InitRequest {
      *  worker's own, with no fetch and no compile. */
     module: WebAssembly.Module;
     /** Where the format wasms are, beside that binary: each loaded the first
-     *  time a document opens or saves in a format the main wasm leaves out. */
+     *  time a document opens or saves in a format the main wasm leaves out, or
+     *  opens with a file in one embedded in it. */
     formatWasms: FormatWasmLocation;
     /** Where the office-compatible fonts are, beside that binary. */
     fonts: FontLocation;

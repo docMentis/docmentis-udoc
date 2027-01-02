@@ -107,7 +107,7 @@ let fonts: FontLocation | null = null;
 let geography: string | undefined;
 // Where the format wasms are, beside that binary too, as `init` gave it: each
 // loaded the first time a document opens or saves in a format the main wasm
-// leaves out.
+// leaves out, or opens with a file in one embedded in it.
 let formatWasms: FormatWasmLocation = {};
 // The Google font families offered to every session, where the host's
 // `googleFontFamilies` replaced the catalog `startSession` offers (`[]` with Google
@@ -2148,12 +2148,15 @@ async function handle(request: EngineRequestEnvelope): Promise<void> {
             case "open":
             case "openRemote": {
                 if (!session) throw new Error(`engine worker: ${msg.type} before start`);
-                // A format the main wasm leaves out opens in its format wasm,
-                // added — and loaded, the first time — before anything else of
-                // the open happens.
+                // A format the main wasm leaves out opens in its format wasm, and
+                // so does the RTF embedded in a DOCX: it is added — and loaded,
+                // the first time — before anything else of the open happens.
                 if (msg.type === "open") {
-                    await addFormatWasmFor(session, msg.format ?? new Uint8Array(msg.bytes), (name) =>
-                        formatWasmUrl(formatWasms, name),
+                    await addFormatWasmFor(
+                        session,
+                        msg.format,
+                        (name) => formatWasmUrl(formatWasms, name),
+                        new Uint8Array(msg.bytes),
                     );
                 }
                 // Hold the first paint until the host applies this document's
